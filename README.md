@@ -1,39 +1,71 @@
-﻿# BIT Unified Portal (Local MVP + B1-B5)
+﻿# BIT Unified Portal (ERP + Multi-Campus Website)
 
-Unified BIT Mesra website + ERP portal prototype (multi-campus foundation).
+Unified digital platform for BIT Mesra and extension campuses — public website + role-based ERP portal in one system.
 
-## Run
-`ash
-cd bit-unified-portal
+## Live/Local
+- Local: `http://localhost:3000`
+- ERP Portal: `http://localhost:3000/portal`
+- Health: `http://localhost:3000/api/health`
+
+## Campuses
+- Mesra, Patna, Deoghar, Jaipur, Lalpur, Noida, University Polytechnic
+- Campus portals: `/campuses/{mesra|patna|deoghar|jaipur|lalpur|noida|polytechnic}/`
+
+## Key Features
+- Role-based access (Student/Faculty/Admin) with session auth + CSRF
+- Admissions, academics, attendance, exams/results, fees/payments/receipts
+- Hostel, library, requests/grievances, HR, inventory, research, alumni, reports
+- Document upload (local storage), audit logs, notices
+- Multi-campus ERP directory and campus-wise UI
+
+## Security (implemented)
+- DB-backed sessions (`HttpOnly`, `SameSite`, `Secure` in production)
+- CSRF protection on mutating APIs
+- Deny-by-default API auth gate + role checks
+- Campus/ownership checks on key resources
+- Password hashing (bcrypt), strong password policy, login lockout/rate limiting
+- Security headers + CSP, request timeout, audit logging
+
+## Tech Stack
+- Node.js (ESM), built-in `node:http`, `node:sqlite`
+- Static frontend (HTML/CSS/JS)
+- Adapters ready: PostgreSQL, Redis, Payment/Email/SMS/SSO
+
+## Quick Start (Windows)
+```bat
+run.bat
+```
+Or:
+```powershell
+npm install
 node src/server.js
-`
-Open: http://localhost:3000
+```
 
-## Dev demo logins (only when SEED_DEMO!=false)
-- Admin: admin@bitmesra.ac.in / Admin@123
-- Faculty: skumar@bitmesra.ac.in / Faculty@123
-- Student: btech10001.24@bitmesra.ac.in / Student@123
+## Production Start (PM2)
+```powershell
+copy .env.example .env
+# set SESSION_SECRET and production values
+pm2 start src/server.js --name bit-portal --time
+```
 
-## What's built
-- Public site + role portals (Student/Faculty/Admin)
-- Multi-campus masters (campuses/departments/programs/courses/offerings/batches)
-- Scoped RBAC foundation (role scopes + campus checks)
-- Auth: DB sessions, CSRF, rate limit, SEED_DEMO gate
-- Academics: registration (term/window), add-drop workflow, attendance/assessment lock, result publish
-- Fees: invoices/payments (idempotent txn_ref), structures, refunds
-- Services: service requests, grievances, hostel/library basics
-- B4: admissions apply/review/convert, exam sessions/forms, placement companies/drives
-- Ops: /api/health, /api/ready, /api/admin/audit
+## Environment
+See `.env.example`. Required in production:
+- `SESSION_SECRET`
 
-## Verify
-`ash
+Optional integrations:
+- `DB_DRIVER`, `DATABASE_URL` (PostgreSQL)
+- `REDIS_URL`
+- SMTP / SMS / SSO / Payment provider keys
+
+## Tests
+```powershell
+node --test tests/*.test.mjs
 node docs/smoke-test.mjs
-`
+```
 
-## Key docs
-- docs/STAGE_A_MASTER_PLAN.md (Stage A redesign + deep blueprint + status)
-- docs/PRODUCTION_PREP.md
-- docs/BIT_LINKS_INVENTORY.md
+## Deployment Notes
+- Production-ready configs included: `Dockerfile`, `docker-compose.yml`, `infra/nginx.conf`, PM2 config.
+- For real production: use HTTPS + domain, managed PostgreSQL/Redis, real provider credentials, monitoring/WAF, backups/DR drills.
 
-## Production note
-Local runtime uses Node + SQLite. Real production needs Postgres/Redis/SSO/payment/email/SMS/CI/CD/WAF/TLS and real BIT data (blocked without credentials/data).
+## Project Structure
+See repository folders: `src/`, `public/`, `docs/`, `sql/`, `scripts/`, `tests/`, `infra/`.
