@@ -1337,6 +1337,60 @@ async function handleApi(req, res, pathname) {
     } catch(e) { return json(res,400,{error:'Already enrolled or invalid'}); }
   }
 
+  // --- Blueprint domains (HR/Inventory/Research/Alumni) - minimal protected CRUD ---
+  if (pathname === '/api/admin/hr' && method === 'GET') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
+    const campusId=getCampusFilter(req,user); if(campusId && !userHasCampusAccess(user,campusId)) return json(res,403,{error:'Forbidden: campus scope'});
+    const rows = campusId ? db.prepare('SELECT * FROM hr_employees WHERE campus_id=? ORDER BY id DESC LIMIT 500').all(campusId) : db.prepare('SELECT * FROM hr_employees ORDER BY id DESC LIMIT 500').all();
+    return json(res,200,{employees:rows});
+  }
+  if (pathname === '/api/admin/hr' && method === 'POST') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
+    const b=await readBody(req); const campusId=asInt(b.campus_id, user.campus_id);
+    if(campusId && !userHasCampusAccess(user,campusId)) return json(res,403,{error:'Forbidden: campus scope'});
+    const info=db.prepare('INSERT INTO hr_employees(campus_id,employee_code,designation,department_name,status) VALUES(?,?,?,?,?)').run(campusId,safeStr(b.employee_code,40),safeStr(b.designation,80),safeStr(b.department_name,120),safeStr(b.status||'active',20));
+    audit(user.id,'CREATE','hr_employee',info.lastInsertRowid,null); return json(res,201,{ok:true,id:info.lastInsertRowid});
+  }
+  if (pathname === '/api/admin/inventory' && method === 'GET') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
+    const campusId=getCampusFilter(req,user); if(campusId && !userHasCampusAccess(user,campusId)) return json(res,403,{error:'Forbidden: campus scope'});
+    const rows = campusId ? db.prepare('SELECT * FROM inventory_items WHERE campus_id=? ORDER BY id DESC LIMIT 500').all(campusId) : db.prepare('SELECT * FROM inventory_items ORDER BY id DESC LIMIT 500').all();
+    return json(res,200,{items:rows});
+  }
+  if (pathname === '/api/admin/inventory' && method === 'POST') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
+    const b=await readBody(req); const campusId=asInt(b.campus_id, user.campus_id);
+    if(campusId && !userHasCampusAccess(user,campusId)) return json(res,403,{error:'Forbidden: campus scope'});
+    const info=db.prepare('INSERT INTO inventory_items(campus_id,name,category,qty,location,status) VALUES(?,?,?,?,?,?)').run(campusId,safeStr(b.name,120),safeStr(b.category,80),asInt(b.qty,0),safeStr(b.location,120),safeStr(b.status||'active',20));
+    audit(user.id,'CREATE','inventory_item',info.lastInsertRowid,null); return json(res,201,{ok:true,id:info.lastInsertRowid});
+  }
+  if (pathname === '/api/admin/research' && method === 'GET') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
+    const campusId=getCampusFilter(req,user); if(campusId && !userHasCampusAccess(user,campusId)) return json(res,403,{error:'Forbidden: campus scope'});
+    const rows = campusId ? db.prepare('SELECT * FROM research_projects WHERE campus_id=? ORDER BY id DESC LIMIT 500').all(campusId) : db.prepare('SELECT * FROM research_projects ORDER BY id DESC LIMIT 500').all();
+    return json(res,200,{projects:rows});
+  }
+  if (pathname === '/api/admin/research' && method === 'POST') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
+    const b=await readBody(req); const campusId=asInt(b.campus_id, user.campus_id);
+    if(campusId && !userHasCampusAccess(user,campusId)) return json(res,403,{error:'Forbidden: campus scope'});
+    const info=db.prepare('INSERT INTO research_projects(campus_id,title,pi_name,funding_agency,status) VALUES(?,?,?,?,?)').run(campusId,safeStr(b.title,200),safeStr(b.pi_name,120),safeStr(b.funding_agency,120),safeStr(b.status||'active',20));
+    audit(user.id,'CREATE','research_project',info.lastInsertRowid,null); return json(res,201,{ok:true,id:info.lastInsertRowid});
+  }
+  if (pathname === '/api/admin/alumni' && method === 'GET') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
+    const campusId=getCampusFilter(req,user); if(campusId && !userHasCampusAccess(user,campusId)) return json(res,403,{error:'Forbidden: campus scope'});
+    const rows = campusId ? db.prepare('SELECT * FROM alumni WHERE campus_id=? ORDER BY id DESC LIMIT 500').all(campusId) : db.prepare('SELECT * FROM alumni ORDER BY id DESC LIMIT 500').all();
+    return json(res,200,{alumni:rows});
+  }
+  if (pathname === '/api/admin/alumni' && method === 'POST') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
+    const b=await readBody(req); const campusId=asInt(b.campus_id, user.campus_id);
+    if(campusId && !userHasCampusAccess(user,campusId)) return json(res,403,{error:'Forbidden: campus scope'});
+    const info=db.prepare('INSERT INTO alumni(campus_id,name,batch_year,program,email,current_org,status) VALUES(?,?,?,?,?,?,?)').run(campusId,safeStr(b.name,120),asInt(b.batch_year,null),safeStr(b.program,120),safeStr(b.email,120),safeStr(b.current_org,160),safeStr(b.status||'active',20));
+    audit(user.id,'CREATE','alumni',info.lastInsertRowid,null); return json(res,201,{ok:true,id:info.lastInsertRowid});
+  }
+
   // --- Profile / receipts / reports (portal completion) ---
   if (pathname === '/api/student/profile' && method === 'GET') {
     const user = requireAuth(req,res,['STUDENT']); if(!user) return;

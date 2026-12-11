@@ -128,6 +128,19 @@ function migrateDb(db) {
     );
     CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id);
     CREATE INDEX IF NOT EXISTS idx_password_resets_hash ON password_resets(token_hash);
+    CREATE TABLE IF NOT EXISTS hr_employees (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, campus_id INTEGER REFERENCES campuses(id), user_id INTEGER REFERENCES users(id),
+      employee_code TEXT UNIQUE, designation TEXT, department_name TEXT, status TEXT DEFAULT 'active', created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS inventory_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, campus_id INTEGER REFERENCES campuses(id), name TEXT NOT NULL, category TEXT, qty INTEGER DEFAULT 0, location TEXT, status TEXT DEFAULT 'active', created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS research_projects (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, campus_id INTEGER REFERENCES campuses(id), title TEXT NOT NULL, pi_name TEXT, funding_agency TEXT, status TEXT DEFAULT 'active', created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS alumni (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, campus_id INTEGER REFERENCES campuses(id), student_id INTEGER REFERENCES students(id), name TEXT NOT NULL, batch_year INTEGER, program TEXT, email TEXT, current_org TEXT, status TEXT DEFAULT 'active', created_at TEXT DEFAULT (datetime('now'))
+    );
     CREATE TABLE IF NOT EXISTS password_resets (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

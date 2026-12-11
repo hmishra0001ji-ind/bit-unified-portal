@@ -1,5 +1,6 @@
 let currentUser = null;
 let csrfToken = null;
+function val(id){ const el=document.getElementById(id); return el?el.value:''; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 async function api(path, opts={}){
   const headers = {'Content-Type':'application/json', ...(opts.headers||{})};
@@ -35,7 +36,7 @@ function renderApp(){
   const navs = {
     STUDENT: [['dashboard','Dashboard'],['profile','My Profile'],['enrollments','Enrollments'],['registration','Course Registration'],['attendance','Attendance'],['results','Results'],['fees','Fees'],['receipts','Receipts'],['requests','Requests'],['exams','Exam Forms'],['grievances','Grievances'],['placements','Placements'],['password','Password'],['assistant','BIT Assist (AI)']],
     FACULTY: [['dashboard','Dashboard'],['offerings','My Offerings'],['markAttendance','Mark Attendance'],['addAssessment','Add Assessment'],['password','Password'],['assistant','BIT Assist (AI)']],
-    ADMIN: [['dashboard','Dashboard'],['users','Users'],['masters','Masters/Import'],['academicsOps','Academics Ops'],['admissionsOps','Admissions/Exams'],['grievances','Grievance Queue'],['postNotice','Post Notice'],['payments','Payments'],['reports','Reports'],['password','Password'],['assistant','BIT Assist (AI)']],
+    ADMIN: [['dashboard','Dashboard'],['users','Users'],['masters','Masters/Import'],['academicsOps','Academics Ops'],['admissionsOps','Admissions/Exams'],['grievances','Grievance Queue'],['postNotice','Post Notice'],['payments','Payments'],['hr','HR'],['inventory','Inventory'],['research','Research'],['alumni','Alumni'],['reports','Reports'],['password','Password'],['assistant','BIT Assist (AI)']],
   };
   const roleKey = ['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ADMISSION_ADMIN','EXAM_ADMIN','ACCOUNTS_ADMIN'].includes(currentUser.role) ? 'ADMIN' : currentUser.role;
   const items = navs[roleKey] || [['dashboard','Dashboard']];
@@ -285,6 +286,26 @@ async function submitAssessment(){
 
 // ---------- ADMIN ----------
 async function loadAdminView(view){
+  if(view==='hr'){
+    const d = await api('/api/admin/hr');
+    setMain(`<div class="panel-card"><h2>HR / Employees</h2><form class="form-grid" onsubmit="event.preventDefault();createHr()"><label>Employee Code<input id="hr_code"></label><label>Designation<input id="hr_desig"></label><label>Department<input id="hr_dept"></label><div class="full form-actions"><button class="btn btn-primary" type="submit">Add</button></div></form><div id="hrMsg" class="notice"></div></div><div class="panel-card"><h3>Employees</h3><table><tr><th>ID</th><th>Code</th><th>Designation</th><th>Department</th><th>Status</th></tr>${d.employees.map(e=>`<tr><td>${e.id}</td><td>${esc(e.employee_code||'')}</td><td>${esc(e.designation||'')}</td><td>${esc(e.department_name||'')}</td><td>${esc(e.status||'')}</td></tr>`).join('')||'<tr><td colspan="5">None</td></tr>'}</table></div>`);
+    return;
+  }
+  if(view==='inventory'){
+    const d = await api('/api/admin/inventory');
+    setMain(`<div class="panel-card"><h2>Inventory</h2><form class="form-grid" onsubmit="event.preventDefault();createInv()"><label>Name<input id="inv_name"></label><label>Category<input id="inv_cat"></label><label>Qty<input id="inv_qty" type="number" value="0"></label><label>Location<input id="inv_loc"></label><div class="full form-actions"><button class="btn btn-primary" type="submit">Add</button></div></form><div id="invMsg" class="notice"></div></div><div class="panel-card"><h3>Items</h3><table><tr><th>ID</th><th>Name</th><th>Category</th><th>Qty</th><th>Location</th></tr>${d.items.map(i=>`<tr><td>${i.id}</td><td>${esc(i.name)}</td><td>${esc(i.category||'')}</td><td>${esc(i.qty)}</td><td>${esc(i.location||'')}</td></tr>`).join('')||'<tr><td colspan="5">None</td></tr>'}</table></div>`);
+    return;
+  }
+  if(view==='research'){
+    const d = await api('/api/admin/research');
+    setMain(`<div class="panel-card"><h2>Research Projects</h2><form class="form-grid" onsubmit="event.preventDefault();createResearch()"><label>Title<input id="res_title"></label><label>PI Name<input id="res_pi"></label><label>Funding Agency<input id="res_fund"></label><div class="full form-actions"><button class="btn btn-primary" type="submit">Add</button></div></form><div id="resMsg" class="notice"></div></div><div class="panel-card"><h3>Projects</h3><table><tr><th>ID</th><th>Title</th><th>PI</th><th>Funding</th><th>Status</th></tr>${d.projects.map(p=>`<tr><td>${p.id}</td><td>${esc(p.title)}</td><td>${esc(p.pi_name||'')}</td><td>${esc(p.funding_agency||'')}</td><td>${esc(p.status||'')}</td></tr>`).join('')||'<tr><td colspan="5">None</td></tr>'}</table></div>`);
+    return;
+  }
+  if(view==='alumni'){
+    const d = await api('/api/admin/alumni');
+    setMain(`<div class="panel-card"><h2>Alumni</h2><form class="form-grid" onsubmit="event.preventDefault();createAlumni()"><label>Name<input id="al_name"></label><label>Batch Year<input id="al_batch" type="number"></label><label>Program<input id="al_prog"></label><label>Email<input id="al_email"></label><label>Current Org<input id="al_org"></label><div class="full form-actions"><button class="btn btn-primary" type="submit">Add</button></div></form><div id="alMsg" class="notice"></div></div><div class="panel-card"><h3>Alumni Records</h3><table><tr><th>ID</th><th>Name</th><th>Batch</th><th>Program</th><th>Email</th></tr>${d.alumni.map(a=>`<tr><td>${a.id}</td><td>${esc(a.name)}</td><td>${esc(a.batch_year||'')}</td><td>${esc(a.program||'')}</td><td>${esc(a.email||'')}</td></tr>`).join('')||'<tr><td colspan="5">None</td></tr>'}</table></div>`);
+    return;
+  }
   if(view==='reports'){
     const d = await api('/api/admin/reports/summary');
     const s = d.summary || {};
@@ -507,3 +528,7 @@ async function createRequest(){
 async function submitExamForm(){
   try{ await api('/api/student/exam-forms',{method:'POST',body:JSON.stringify({exam_session_id:Number(document.getElementById('examSessionId').value)})}); showMsg('examMsg','Submitted.','ok'); loadView('exams'); }catch(e){ showMsg('examMsg',e.message,'err'); }
 }
+async function createHr(){ try{ await api('/api/admin/hr',{method:'POST',body:JSON.stringify({employee_code:val('hr_code'),designation:val('hr_desig'),department_name:val('hr_dept')})}); showMsg('hrMsg','Employee added.','ok'); loadView('hr'); }catch(e){ showMsg('hrMsg',e.message,'err'); } }
+async function createInv(){ try{ await api('/api/admin/inventory',{method:'POST',body:JSON.stringify({name:val('inv_name'),category:val('inv_cat'),qty:Number(val('inv_qty')||0),location:val('inv_loc')})}); showMsg('invMsg','Item added.','ok'); loadView('inventory'); }catch(e){ showMsg('invMsg',e.message,'err'); } }
+async function createResearch(){ try{ await api('/api/admin/research',{method:'POST',body:JSON.stringify({title:val('res_title'),pi_name:val('res_pi'),funding_agency:val('res_fund')})}); showMsg('resMsg','Project added.','ok'); loadView('research'); }catch(e){ showMsg('resMsg',e.message,'err'); } }
+async function createAlumni(){ try{ await api('/api/admin/alumni',{method:'POST',body:JSON.stringify({name:val('al_name'),batch_year:Number(val('al_batch')||0)||null,program:val('al_prog'),email:val('al_email'),current_org:val('al_org')})}); showMsg('alMsg','Alumni added.','ok'); loadView('alumni'); }catch(e){ showMsg('alMsg',e.message,'err'); } }
