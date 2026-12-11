@@ -1,7 +1,19 @@
-// Smoke test for BIT Unified Portal (run while server is running)
+// Smoke test for BIT Unified Portal (starts server if needed)
+import { spawn } from 'node:child_process';
+import { setTimeout as wait } from 'node:timers/promises';
+
 const base = 'http://localhost:3000';
 let pass=0, fail=0;
+let startedServer = null;
 function ok(name, cond, extra=''){ if(cond){ console.log('PASS', name); pass++; } else { console.log('FAIL', name, extra); fail++; } }
+
+async function ensureServer(){
+  try { const r = await fetch(base + '/api/health'); if(r.ok) return; } catch {}
+  startedServer = spawn(process.execPath, ['src/server.js'], { cwd: process.cwd(), stdio: 'ignore', env: { ...process.env, NODE_ENV: 'test', SEED_DEMO: 'true', SESSION_SECRET: 'ci-test-secret-1234567890' } });
+  for (let i=0;i<30;i++){ try { const r = await fetch(base + '/api/health'); if(r.ok) return; } catch {} await wait(500); }
+  throw new Error('Server did not start for smoke test');
+}
+async function stopServer(){ try { startedServer && startedServer.kill(); } catch {} }
 
 async function req(path, opts={}, cookie='', csrf=''){
   const headers = { 'Content-Type':'application/json', ...(cookie?{Cookie:cookie}:{}), ...(opts.headers||{}) };
@@ -27,6 +39,7 @@ async function login(email,password){
 }
 
 async function main(){
+  await ensureServer();
   // public
   let r = await req('/api/public/stats');
   ok('public stats', r.res.status===200 && r.data.stats.students>=3);
@@ -212,6 +225,7 @@ async function main(){
   ok('duplicate window blocked', r.res.status===409);
 
   console.log(`\nRESULT: ${pass} passed, ${fail} failed`);
+  await stopServer();
   process.exit(fail?1:0);
 }
-main().catch(e=>{ console.error(e); process.exit(1); });
+main().catch(async (e)=>{ console.error(e); await stopServer(); process.exit(1); });
