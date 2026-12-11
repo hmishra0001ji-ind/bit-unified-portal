@@ -1,16 +1,12 @@
 ﻿/**
- * DB adapter selection (code-level readiness).
- * - Default: SQLite (works now, local)
- * - Postgres: set DATABASE_URL and install pg; adapter can be switched.
- * This keeps runtime working without external infra.
+ * DB runtime selector.
+ * Default: SQLite (current working runtime).
+ * Postgres: real adapter available in ./postgres.js when DATABASE_URL is configured.
  */
-const path = require('path');
-function makeDb() {
+function getDbRuntime() {
   if (process.env.DATABASE_URL && process.env.DB_DRIVER === 'postgres') {
-    // Placeholder: real implementation requires `pg` and hosted Postgres.
-    // Keeping explicit error to avoid silent wrong DB usage.
-    throw new Error('Postgres driver selected but pg runtime adapter not wired in this build. Use SQLite or complete pg integration.');
+    return { driver: 'postgres', module: require('./postgres') };
   }
-  return require('./db'); // existing sqlite wrapper
+  return { driver: 'sqlite', module: require('./db') };
 }
-module.exports = { makeDb };
+module.exports = { getDbRuntime };
