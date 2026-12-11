@@ -3,9 +3,13 @@
   <link rel="stylesheet" href="/css/style.css"/>
 <style>.page-hero{background:linear-gradient(120deg,#7a1f2b,#a5352f);color:#fff;padding:40px 0}.page-hero h2{margin:0 0 8px;font-size:36px}.page-hero p{margin:0;color:#f5e8e6}.section{padding:34px 0}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.card2{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.card2 h3{margin:0 0 8px;color:var(--brand)}.card2 p,.card2 li{color:#425466;font-size:14px}@media(max-width:900px){.cards{grid-template-columns:1fr}}</style></head>
 <body>
+<div id="bit-loader"><img src="/assets/images/bit-logo.png" alt="BIT Mesra"/><div class="spin"></div><div class="txt">BIT MESRA</div></div>
 <div class="topbar"><div class="container row"><div>BIT Mesra Unified Digital Campus</div><div><a href="/">Home</a><a href="/portal">ERP Login</a></div></div></div>
 <nav class="nav"><div class="container row"><div class="brand"><img class="brand-logo" src="/assets/images/bit-logo.png" alt="BIT Mesra logo"/><div><h1>BIT Mesra</h1><small>Academics</small></div></div><div class="menu"><a href="/">Home</a><a href="/page/academics.html">Academics</a><a href="/page/campuses.html">Campuses</a><a href="/page/admissions.html">Admissions</a><a href="/portal" class="btn small">Login</a></div></div></nav>
+<header class="hero2 hero-photo"><canvas class="ambient-canvas" data-ambient></canvas><div class="hero-overlay"></div><div class="container hero-content"><span class="pill">BIT Unified Portal</span><h2>Academics</h2><p>Programs, departments, academic calendar and ERP academic services.</p><div style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="/portal">Open ERP Login</a><a class="btn outline" style="background:#fff" href="/page/campuses.html">Campuses</a></div></div></header>
+
 <header class="page-hero"><div class="container"><h2>Academics</h2><p>Programs, departments, registration, exams and results in one platform.</p></div></header>
+<section class="section"><div class="container"><img class="campus-banner" src="/assets/images/campus/hero.jpg" alt="BIT Mesra campus"/></div></section>
 <section class="section"><div class="container"><div class="cards">
 <div class="card2"><h3>Undergraduate Programs</h3><p>B.Tech, B.Arch, B.Pharm, BBA, BCA, BHMCT, Integrated M.Sc. and more.</p></div>
 <div class="card2"><h3>Postgraduate Programs</h3><p>M.Tech, MBA, MCA, M.Pharm, M.Sc., MUP and specialized programs.</p></div>
@@ -14,5 +18,15 @@
 <div class="card2"><h3>Attendance & Assessment</h3><p>Faculty marks attendance/assessments; admin controls locks and publishing.</p></div>
 <div class="card2"><h3>Results & Exams</h3><p>Exam sessions/forms, result processing, and student result view.</p></div>
 </div></div></section>
+
+<section class="section alt"><div class="container"><h2>Complete ERP Directory (All Campuses)</h2><p class="lead">Departments, facilities, services and operations — managed campus-wise through ERP.</p>
+<div class="grid-4">
+<div class="card"><h3>Academics</h3><p>Engineering, Sciences, Management, Law, Humanities, Labs.</p></div>
+<div class="card"><h3>Campus Services</h3><p>Hostel, Library, Medical, Sports, Transport, Food.</p></div>
+<div class="card"><h3>Administration</h3><p>Admissions, Exams, Finance, HR, Security, IT.</p></div>
+<div class="card"><h3>Research & Innovation</h3><p>Research centers, incubation, placements, clubs.</p></div>
+</div><p style="margin-top:14px"><a class="btn small" href="/page/campuses.html">Open Campus ERP Portals</a></p></div></section>
 <footer class="footer"><div class="container footer-grid"><div><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><img class="brand-logo" src="/assets/images/bit-logo.png" alt="BIT Mesra logo" style="width:40px;height:40px"/><h4 style="margin:0">BIT Unified Portal</h4></div><p class="small">Unified digital campus portal.</p></div><div><h4>Quick Links</h4><p class="small"><a href="/">Home</a><br/><a href="/portal">ERP Login</a></p></div><div><h4>Campuses</h4><p class="small">Mesra • Patna • Deoghar • Jaipur • Lalpur • Noida • Polytechnic</p></div><div><h4>Contact</h4><p class="small">BIT Mesra, Ranchi - 835215</p></div></div></footer>
+<script src="/js/ui.js"></script>
+<script>window.__hideBitLoader=function(){var l=document.getElementById('bit-loader'); if(!l) return; l.classList.add('hide'); setTimeout(function(){if(l) l.remove();},400)}; window.addEventListener('load',function(){setTimeout(window.__hideBitLoader,350)}); setTimeout(window.__hideBitLoader,2500);</script>
 </body></html>

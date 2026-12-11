@@ -9,6 +9,7 @@
   <link rel="icon" type="image/png" href="/assets/images/bit-logo.png"/>
 </head>
 <body>
+<div id="bit-loader"><img src="/assets/images/bit-logo.png" alt="BIT Mesra"/><div class="spin"></div><div class="txt">BIT MESRA</div></div>
   <nav class="nav">
     <div class="container row">
       <div class="brand">
@@ -25,24 +26,22 @@
     </div>
   </nav>
 
-  <div class="portal-wrap">
+  <div class="portal-wrap"><div class="container" style="margin-bottom:10px"><img class="campus-banner" src="/assets/images/campus/campus1.jpg" alt="BIT Mesra campus" style="height:180px"/></div>
     <div id="loginView" class="login-box">
       <img class="login-logo" src="/assets/images/bit-logo.png" alt="BIT Mesra logo"/>
-      <h2 style="margin:0 0 6px;color:var(--brand);text-align:center">Sign in to ERP</h2>
-      <p class="small">Use demo credentials (local MVP). Role-based access with data isolation.</p>
+      <div style="text-align:center;margin-bottom:6px"><span class="tag">Secure ERP Access</span></div>
+      <h2 style="margin:0 0 6px;color:#182230;text-align:center">Sign in to BIT ERP</h2>
+      <p class="muted" style="text-align:center;margin-top:0">Students, faculty & administrators — one secure portal.</p>
       <div id="loginMsg"></div>
       <label>Email / User ID</label>
-      <input id="loginEmail" placeholder="you@bitmesra.ac.in" value="btech10001.24@bitmesra.ac.in"/>
+      <input id="loginEmail" placeholder="name@bitmesra.ac.in" value="btech10001.24@bitmesra.ac.in"/>
       <label>Password</label>
-      <input id="loginPassword" type="password" value="Student@123"/>
-      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn" onclick="login()">Login</button>
+      <input id="loginPassword" type="password" placeholder="Enter password" value="Student@123"/>
+      <div style="margin-top:14px">
+        <button class="btn" style="width:100%" onclick="login()">Login to Portal</button>
       </div>
-      <div class="msg info" style="margin-top:16px">
-        <strong>Demo logins</strong><br/>
-        Admin: <code>admin@bitmesra.ac.in</code> / <code>Admin@123</code><br/>
-        Faculty: <code>skumar@bitmesra.ac.in</code> / <code>Faculty@123</code><br/>
-        Student: <code>btech10001.24@bitmesra.ac.in</code> / <code>Student@123</code>
+      <div style="margin-top:16px;padding:12px;border-radius:12px;background:#fbf7f7;border:1px solid #f0e2e3">
+        <p class="small muted" style="margin:0"><strong>Demo (dev):</strong> admin@bitmesra.ac.in / Admin@123</p>
       </div>
     </div>
 
@@ -62,5 +61,7 @@
   </div>
 
   <script src="/js/portal.js"></script>
+<script src="/js/ui.js"></script>
+<script>window.__hideBitLoader=function(){var l=document.getElementById('bit-loader'); if(!l) return; l.classList.add('hide'); setTimeout(function(){if(l) l.remove();},400)}; window.addEventListener('load',function(){setTimeout(window.__hideBitLoader,350)}); setTimeout(window.__hideBitLoader,2500);</script>
 </body>
 </html>

@@ -1,0 +1,17 @@
+﻿<!doctype html><html lang="en"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>System Status - BIT ERP</title>
+<link rel="icon" type="image/png" href="/assets/images/bit-logo.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css"/></head><body>
+<div id="bit-loader"><img src="/assets/images/bit-logo.png" alt="BIT Mesra"/><div class="spin"></div><div class="txt">BIT MESRA</div></div>
+<nav class="nav"><div class="container row"><div class="brand"><img class="brand-logo" src="/assets/images/bit-logo.png" alt="BIT Mesra logo"/><div><h1>BIT ERP</h1><small>System Status</small></div></div><div class="menu"><a href="/">Home</a><a href="/portal">ERP Login</a></div></div></nav>
+<section class="section"><div class="container"><h2>System Status</h2><p class="lead">Live service health and configuration.</p><div id="statusBox" class="card2">Loading...</div></div></section>
+<script>
+fetch('/api/system').then(r=>r.json()).then(d=>{
+  document.getElementById('statusBox').innerHTML = `<p><strong>Service:</strong> ${d.service}</p><p><strong>Environment:</strong> ${d.env}</p><p><strong>DB Driver:</strong> ${d.db_driver}</p><p><strong>Redis Configured:</strong> ${d.redis_configured}</p><p><strong>Features:</strong> ${Object.entries(d.features||{}).map(([k,v])=>k+': '+v).join(', ')}</p><p><strong>Time:</strong> ${d.time}</p>`;
+}).catch(()=>document.getElementById('statusBox').innerHTML='Status unavailable');
+</script>
+<script src="/js/ui.js"></script>
+<script>window.__hideBitLoader=function(){var l=document.getElementById('bit-loader'); if(!l) return; l.classList.add('hide'); setTimeout(function(){if(l) l.remove();},400)}; window.addEventListener('load',function(){setTimeout(window.__hideBitLoader,350)}); setTimeout(window.__hideBitLoader,2500);</script>
+</body></html>

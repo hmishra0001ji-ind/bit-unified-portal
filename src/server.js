@@ -46,6 +46,7 @@ function send(res, status, data, headers = {}) {
     'Permissions-Policy':'geolocation=(), microphone=(), camera=()',
     'Cross-Origin-Opener-Policy':'same-origin',
     'Cross-Origin-Resource-Policy':'same-origin',
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     ...headers
   });
   res.end(body);
@@ -236,6 +237,9 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/ready' && method === 'GET') {
     try { db.prepare('SELECT 1 as ok').get(); return json(res,200,{ok:true,db:true,driver:(process.env.DB_DRIVER||'sqlite'),redis:!!process.env.REDIS_URL}); } catch(e) { return json(res,503,{ok:false,db:false,driver:(process.env.DB_DRIVER||'sqlite')}); }
   }
+  if (pathname === '/api/system' && method === 'GET') {
+    return json(res,200,{ok:true,service:'bit-unified-portal',env:process.env.NODE_ENV||'development',db_driver:process.env.DB_DRIVER||'sqlite',redis_configured:!!process.env.REDIS_URL,features:{documents:true,payments:true,authz_gate:true,csrf:true,rate_limit:true,audit:true},time:new Date().toISOString()});
+  }
   if (pathname === '/api/live' && method === 'GET') {
     return json(res,200,{ok:true,live:true});
   }
@@ -273,6 +277,52 @@ async function handleApi(req, res, pathname) {
     audit(user.id,'REVOKE_ALL_SESSIONS','user',user.id,null);
     return json(res,200,{ok:true});
   }
+  // --- DOCUMENTS (local upload; prod can switch to object storage) ---
+  if (pathname === '/api/documents/upload' && method === 'POST') {
+    const user = requireAuth(req,res); if(!user) return;
+    const { title, filename, mime_type, data_base64 } = await readBody(req);
+    const name = safeStr(filename || 'document.bin', 120).replace(/[^a-zA-Z0-9._-]/g,'_');
+    const mime = safeStr(mime_type || 'application/octet-stream', 80).toLowerCase();
+    const allowed = new Set(['application/pdf','image/png','image/jpeg','image/jpg','text/plain','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/csv']);
+    const ext = (name.split('.').pop()||'').toLowerCase();
+    const allowedExt = new Set(['pdf','png','jpg','jpeg','txt','csv','xls','xlsx']);
+    if(!allowed.has(mime) || !allowedExt.has(ext)) return json(res,400,{error:'File type not allowed'});
+    const b64 = String(data_base64||'');
+    if(!b64) return json(res,400,{error:'data_base64 required'});
+    const buf = Buffer.from(b64, 'base64');
+    if(!buf.length) return json(res,400,{error:'Empty file'});
+    if(buf.length > 5*1024*1024) return json(res,400,{error:'Max file size 5MB'});
+    const dir = path.join(ROOT, 'uploads');
+    fs.mkdirSync(dir, {recursive:true});
+    const key = Date.now() + '-' + Math.random().toString(36).slice(2,8) + '-' + name;
+    fs.writeFileSync(path.join(dir,key), buf);
+    const info = db.prepare('INSERT INTO documents(owner_user_id,title,storage_key,mime_type,size_bytes) VALUES(?,?,?,?,?)').run(user.id, safeStr(title||name,200), key, mime, buf.length);
+    audit(user.id,'UPLOAD_DOCUMENT','document',info.lastInsertRowid,name);
+    return json(res,201,{ok:true,id:info.lastInsertRowid,storage_key:key});
+  }
+  if (pathname === '/api/documents' && method === 'GET') {
+    const user = requireAuth(req,res); if(!user) return;
+    const isAdmin = ['ADMIN','SUPER_ADMIN','ADMISSIONS_OFFICER'].includes(user.role);
+    const rows = isAdmin
+      ? db.prepare('SELECT d.id,d.title,d.mime_type,d.size_bytes,d.created_at,d.owner_user_id,u.name as owner_name FROM documents d LEFT JOIN users u ON u.id=d.owner_user_id ORDER BY d.id DESC LIMIT 200').all()
+      : db.prepare('SELECT id,title,mime_type,size_bytes,created_at FROM documents WHERE owner_user_id=? ORDER BY id DESC LIMIT 200').all(user.id);
+    return json(res,200,{documents:rows});
+  }
+  const docFile = pathname.match(/^\/api\/documents\/file\/(\d+)$/);
+  if (docFile && method === 'GET') {
+    const user = requireAuth(req,res); if(!user) return;
+    const id = asInt(docFile[1]);
+    const doc = db.prepare('SELECT * FROM documents WHERE id=?').get(id);
+    if(!doc) return json(res,404,{error:'Not found'});
+    const isAdmin = ['ADMIN','SUPER_ADMIN','ADMISSIONS_OFFICER'].includes(user.role);
+    if(!isAdmin && doc.owner_user_id !== user.id) return json(res,403,{error:'Forbidden'});
+    const file = path.join(ROOT,'uploads', path.basename(doc.storage_key||''));
+    if(!file.startsWith(path.join(ROOT,'uploads')) || !fs.existsSync(file)) return json(res,404,{error:'File missing'});
+    const data = fs.readFileSync(file);
+    res.writeHead(200, {'Content-Type': doc.mime_type||'application/octet-stream', 'Content-Length': data.length, 'Content-Disposition': 'inline; filename="'+path.basename(doc.storage_key)+'"' , 'X-Content-Type-Options':'nosniff'});
+    return res.end(data);
+  }
+
   if (pathname === '/api/auth/login' && method === 'POST') {
     const ip = req.socket.remoteAddress || 'unknown';
     const rl = rateLimit(`login:${ip}`, 20, 15*60*1000);
@@ -560,7 +610,9 @@ async function handleApi(req, res, pathname) {
       notices: (scopeCampus ? db.prepare(`SELECT COUNT(*) c FROM notices ${whereN}`).get(scopeCampus) : db.prepare('SELECT COUNT(*) c FROM notices').get()).c,
       campus_id: scopeCampus || null,
     };
-    const recentAudit = db.prepare(`SELECT a.*, u.email FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.created_at DESC LIMIT 10`).all();
+    const recentAudit = (user.role === 'SUPER_ADMIN')
+      ? db.prepare(`SELECT a.*, u.email FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.created_at DESC LIMIT 10`).all()
+      : db.prepare(`SELECT a.*, u.email FROM audit_logs a LEFT JOIN users u ON u.id=a.user_id WHERE u.campus_id=? OR a.user_id=? ORDER BY a.created_at DESC LIMIT 10`).all(user.campus_id||-1, user.id);
     return json(res, 200, { summary, recentAudit });
   }
   if (pathname === '/api/admin/users' && method === 'GET') {
@@ -577,7 +629,10 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/admin/grievances' && method === 'GET') {
     const user = requireAuth(req, res, ['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if (!user) return;
     // DSA: priority queue ordering (priority ASC, created_at ASC)
-    const rows = db.prepare(`SELECT g.*, u.full_name, u.email FROM grievances g JOIN users u ON u.id=g.user_id ORDER BY CASE g.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, g.priority ASC, g.created_at ASC`).all();
+    const scopeCampus = (user.role === 'SUPER_ADMIN') ? null : (user.campus_id || null);
+    const rows = scopeCampus
+      ? db.prepare(`SELECT g.*, u.full_name, u.email FROM grievances g JOIN users u ON u.id=g.user_id WHERE u.campus_id=? ORDER BY CASE g.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, g.priority ASC, g.created_at ASC`).all(scopeCampus)
+      : db.prepare(`SELECT g.*, u.full_name, u.email FROM grievances g JOIN users u ON u.id=g.user_id ORDER BY CASE g.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, g.priority ASC, g.created_at ASC`).all();
     return json(res, 200, { grievances: rows });
   }
   if (pathname.match(/^\/api\/admin\/grievances\/\d+\/action$/) && method === 'POST') {
@@ -585,8 +640,9 @@ async function handleApi(req, res, pathname) {
     const id = Number(pathname.split('/')[4]);
     const { action_note, new_status, priority } = await readBody(req);
     if (!action_note) return json(res, 400, { error: 'action_note required' });
-    const g = db.prepare('SELECT * FROM grievances WHERE id=?').get(id);
+    const g = db.prepare('SELECT g.*, u.campus_id as owner_campus FROM grievances g JOIN users u ON u.id=g.user_id WHERE g.id=?').get(id);
     if (!g) return json(res, 404, { error: 'Grievance not found' });
+    if (user.role !== 'SUPER_ADMIN' && user.campus_id && Number(g.owner_campus) !== Number(user.campus_id)) return json(res,403,{error:'Forbidden: campus scope'});
     const status = new_status || g.status;
     const pr = priority ? Number(priority) : g.priority;
     db.prepare('UPDATE grievances SET status=?, priority=? WHERE id=?').run(status, pr, id);
@@ -1524,6 +1580,7 @@ if (IS_PROD && (!process.env.SESSION_SECRET || SESSION_SECRET === 'dev-secret-ch
   process.exit(1);
 }
 const server = http.createServer(async (req, res) => {
+  req.setTimeout(30000, ()=>{ try{ res.writeHead(408, {'Content-Type':'application/json'}); res.end(JSON.stringify({error:'Request timeout'})); }catch{} });
   const parsed = parseUrl(req);
   const pathname = parsed.pathname;
   try {

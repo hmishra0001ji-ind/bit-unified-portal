@@ -14,13 +14,15 @@ function showMsg(id, text, type='info'){ const el=document.getElementById(id); i
 function setMain(html){ document.getElementById('mainContent').innerHTML = html; }
 function fmtDate(s){ if(!s) return '-'; try { return new Date(String(s).endsWith('Z')?s:s+'Z').toLocaleString(); } catch { return s; } }
 
+function viewFromHash(){ const h=(location.hash||'').replace('#','').trim().toLowerCase(); return h || null; }
 async function init(){
   try{
     const {user} = await api('/api/auth/me');
-    if(user){ currentUser=user; csrfToken=user.csrfToken||null; renderApp(); loadView(defaultView()); }
+    if(user){ currentUser=user; csrfToken=user.csrfToken||null; renderApp(); loadView(viewFromHash() || defaultView()); }
     else { showLogin(); }
   }catch(e){ showLogin(); }
 }
+window.addEventListener('hashchange', ()=>{ if(currentUser) loadView(viewFromHash() || defaultView()); });
 function showLogin(){
   document.getElementById('loginView').classList.remove('hidden');
   document.getElementById('appView').classList.add('hidden');
@@ -31,8 +33,10 @@ function renderApp(){
   document.getElementById('appView').classList.remove('hidden');
   document.getElementById('logoutBtn').classList.remove('hidden');
   document.getElementById('whoName').textContent = currentUser.full_name;
-  document.getElementById('whoRole').textContent = currentUser.role;
+  document.getElementById('whoRole').textContent = currentUser.role + (currentUser.campus_name ? ' • ' + currentUser.campus_name : (currentUser.campus_id ? ' • Campus #'+currentUser.campus_id : ''));
   document.getElementById('whoEmail').textContent = currentUser.email;
+  const warn = document.getElementById('roleWarn');
+  if(warn) warn.innerHTML = `Logged in as <strong>${esc(currentUser.role)}</strong>. Data/actions are restricted to this role. <a href="#" onclick="logout();return false;">Switch account</a>`;
   const navs = {
     STUDENT: [['dashboard','Dashboard'],['profile','My Profile'],['enrollments','Enrollments'],['registration','Course Registration'],['attendance','Attendance'],['results','Results'],['fees','Fees'],['receipts','Receipts'],['requests','Requests'],['exams','Exam Forms'],['grievances','Grievances'],['placements','Placements'],['password','Password'],['assistant','BIT Assist (AI)']],
     FACULTY: [['dashboard','Dashboard'],['offerings','My Offerings'],['markAttendance','Mark Attendance'],['addAssessment','Add Assessment'],['password','Password'],['assistant','BIT Assist (AI)']],
@@ -61,6 +65,15 @@ async function logout(){
 async function loadView(view){
   setActive(view);
   try{
+    const role = currentUser.role;
+    const isAdmin = ['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ADMISSION_ADMIN','EXAM_ADMIN','ACCOUNTS_ADMIN'].includes(role);
+    const studentViews = new Set(['dashboard','profile','enrollments','registration','attendance','results','fees','receipts','requests','exams','notices','documents','password','assistant']);
+    const facultyViews = new Set(['dashboard','offerings','markAttendance','addAssessment','documents','password','assistant']);
+    const adminViews = new Set(['dashboard','users','masters','academicsOps','admissionsOps','grievances','service','hostel','library','placements','hr','inventory','research','alumni','reports','audit','documents','password','assistant','fees','students','faculty']);
+    const allowed = role==='STUDENT' ? studentViews : role==='FACULTY' ? facultyViews : adminViews;
+    if(view && !allowed.has(view)) {
+      return setMain(`<div class="panel-card"><div class="msg err">Access denied: your role (${esc(role)}) cannot access this module.</div><p class="muted">You are logged in as <strong>${esc(currentUser.full_name||'')}</strong> (${esc(role)}). Use the menu for allowed modules or logout to switch account.</p><div style="margin-top:10px"><button class="btn small" onclick="loadView('dashboard')">Go to Dashboard</button> <button class="btn small outline" onclick="logout()">Logout / Switch Account</button></div></div>`);
+    }
     if(view==='password'){
       return setMain(`<div class="panel-card"><h2>Change Password</h2>
         <form class="form-grid" onsubmit="event.preventDefault();changePassword()">
@@ -69,9 +82,22 @@ async function loadView(view){
           <div class="full form-actions"><button class="btn btn-primary" type="submit">Update Password</button></div>
         </form><div id="cpMsg" class="notice"></div></div>`);
     }
-    if(currentUser.role==='STUDENT') return await loadStudentView(view);
-    if(currentUser.role==='FACULTY') return await loadFacultyView(view);
-    if(['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ADMISSION_ADMIN','EXAM_ADMIN','ACCOUNTS_ADMIN'].includes(currentUser.role)) return await loadAdminView(view);
+    if(view==='documents'){
+      const {documents} = await api('/api/documents');
+      return setMain(`<div class="panel-card"><h2>Documents</h2>
+        <form class="form-grid" onsubmit="event.preventDefault();uploadDoc()">
+          <label>Title<input id="docTitle" placeholder="Document title"></label>
+          <label>File<input id="docFile" type="file"></label>
+          <div class="full form-actions"><button class="btn btn-primary" type="submit">Upload</button></div>
+        </form><div id="docMsg" class="notice"></div></div>
+        <div class="panel-card"><h3>Uploaded Documents</h3>
+        <table><tr><th>Title</th><th>Type</th><th>Size</th><th>Date</th><th>Open</th></tr>
+        ${documents.map(d=>`<tr><td>${esc(d.title||'')}</td><td>${esc(d.mime_type||'')}</td><td>${n(d.size_bytes||0)} B</td><td>${fmtDate(d.created_at)}</td><td><a class="btn btn-small outline" href="/api/documents/file/${d.id}" target="_blank">Open</a></td></tr>`).join('')||'<tr><td colspan="5">No documents.</td></tr>'}
+        </table></div>`);
+    }
+    if(role==='STUDENT') return await loadStudentView(view);
+    if(role==='FACULTY') return await loadFacultyView(view);
+    if(isAdmin) return await loadAdminView(view);
   }catch(e){
     setMain(`<div class="panel-card"><h2>Error</h2><div class="msg err">${esc(e.message)}</div></div>`);
   }
@@ -170,8 +196,8 @@ async function loadStudentView(view){
       ${invoices.map(i=>{ const bal=(Number(i.amount_due||0)-Number(i.amount_paid||0)); return `<tr><td>${esc(i.term)}</td><td>Rs ${n(i.amount_due)}</td><td>Rs ${n(i.amount_paid)}</td><td>Rs ${n(bal)}</td><td><span class="pill ${esc(i.status)}">${esc(i.status)}</span></td><td>${esc(i.due_date||'-')}</td><td>${bal>0?`<button class="btn btn-small" onclick="payInvoice(${i.id})">Pay Now</button>`:'<span class="tag">Paid</span>'}</td></tr>`; }).join('') || '<tr><td colspan="7">No invoices.</td></tr>'}
       </table></div>
       <div class="panel-card"><h3>Payment History / Receipts</h3>
-      <table><tr><th>Term</th><th>Amount</th><th>Method</th><th>Txn Ref</th><th>Paid At</th></tr>
-      ${payments.map(p=>`<tr><td>${esc(p.term)}</td><td>Rs ${n(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.txn_ref)}</td><td>${fmtDate(p.paid_at)}</td></tr>`).join('') || '<tr><td colspan="5">No payments.</td></tr>'}
+      <table><tr><th>Term</th><th>Amount</th><th>Method</th><th>Txn Ref</th><th>Paid At</th><th>Receipt</th></tr>
+      ${payments.map(p=>`<tr><td>${esc(p.term)}</td><td>Rs ${n(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.txn_ref)}</td><td>${fmtDate(p.paid_at)}</td><td><button class="btn btn-small outline" onclick="printReceipt('${esc(p.txn_ref)}','${esc(p.term)}','${n(p.amount)}','${esc(p.paid_at||'')}')">Print</button></td></tr>`).join('') || '<tr><td colspan="6">No payments.</td></tr>'}
       </table><p class="small" style="margin-top:10px">Payment gateway: mock/demo mode active. Real gateway plugs in via adapter when credentials are configured.</p></div>`);
   }
   if(view==='receipts'){
@@ -534,3 +560,19 @@ async function createInv(){ try{ await api('/api/admin/inventory',{method:'POST'
 async function createResearch(){ try{ await api('/api/admin/research',{method:'POST',body:JSON.stringify({title:val('res_title'),pi_name:val('res_pi'),funding_agency:val('res_fund')})}); showMsg('resMsg','Project added.','ok'); loadView('research'); }catch(e){ showMsg('resMsg',e.message,'err'); } }
 async function createAlumni(){ try{ await api('/api/admin/alumni',{method:'POST',body:JSON.stringify({name:val('al_name'),batch_year:Number(val('al_batch')||0)||null,program:val('al_prog'),email:val('al_email'),current_org:val('al_org')})}); showMsg('alMsg','Alumni added.','ok'); loadView('alumni'); }catch(e){ showMsg('alMsg',e.message,'err'); } }
 async function payInvoice(invoiceId){ try{ const r = await api("/api/student/payments/initiate",{method:"POST",body:JSON.stringify({invoice_id:invoiceId,method:"mock-gateway"})}); showMsg("payMsg",`Payment successful. Txn: ${r.txn_ref} Amount: Rs ${n(r.amount)}`,"ok"); loadView("fees"); }catch(e){ showMsg("payMsg",e.message,"err"); } }
+function printReceipt(txn, term, amount, paidAt){
+  const w = window.open('', '_blank');
+  if(!w) return;
+  w.document.write(`<html><head><title>Receipt ${txn}</title><style>body{font-family:Arial,sans-serif;padding:40px;color:#17212b} .box{max-width:720px;margin:0 auto;border:1px solid #ddd;border-radius:12px;padding:28px} h1{color:#7a1f2b;margin:0 0 6px} table{width:100%;border-collapse:collapse;margin-top:16px} td{padding:10px;border-bottom:1px solid #eee}</style></head><body><div class="box"><h1>BIT Mesra - Fee Receipt</h1><p>Unified ERP Portal</p><table><tr><td><strong>Transaction Ref</strong></td><td>${txn}</td></tr><tr><td><strong>Term</strong></td><td>${term}</td></tr><tr><td><strong>Amount</strong></td><td>Rs ${amount}</td></tr><tr><td><strong>Paid At</strong></td><td>${paidAt||'-'}</td></tr><tr><td><strong>Status</strong></td><td>SUCCESS</td></tr></table><p style="margin-top:20px;color:#666;font-size:12px">Computer-generated receipt (demo).</p></div><script>window.print()</script></body></html>`);
+  w.document.close();
+}
+async function uploadDoc(){
+  try{
+    const f = document.getElementById('docFile').files[0];
+    if(!f) throw new Error('Select a file');
+    const title = document.getElementById('docTitle').value || f.name;
+    const b64 = await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]||''); r.onerror=()=>rej(new Error('read failed')); r.readAsDataURL(f); });
+    await api('/api/documents/upload',{method:'POST', body: JSON.stringify({title, filename:f.name, mime_type:f.type||'application/octet-stream', data_base64:b64})});
+    showMsg('docMsg','Document uploaded.','ok'); loadView('documents');
+  }catch(e){ showMsg('docMsg',e.message,'err'); }
+}

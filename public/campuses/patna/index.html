@@ -1,43 +1,69 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>BIT Patna - BIT Unified Portal</title>
+<title>BIT Patna ERP - BIT</title>
 <link rel="icon" type="image/png" href="/assets/images/bit-logo.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css"/>
 </head><body>
-<div class="topbar"><div class="container row"><div>BIT Mesra Unified Digital Campus</div><div><a href="/">Home</a><a href="/portal">ERP Login</a></div></div></div>
-<nav class="nav"><div class="container row"><div class="brand"><img class="brand-logo" src="/assets/images/bit-logo.png" alt="BIT Mesra logo"/><div><h1>BIT Mesra</h1><small>BIT Patna</small></div></div><div class="menu"><a href="/campuses/patna/">Home</a><a href="#academics">Academics</a><a href="#admissions">Admissions</a><a href="#fees">Fees</a><a href="#services">Services</a><a href="/portal" class="btn small">ERP Login</a></div></div></nav>
-<header class="hero2"><div class="container"><span class="pill">BIT Campus Portal</span><h2>BIT Patna</h2><p>BIT off campus at Patna offering engineering and management programs with unified ERP services.</p><div style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="/portal">Open ERP Portal</a><a class="btn outline" style="background:#fff" href="#admissions">Admissions</a><a class="btn outline" style="background:#fff" href="#fees">Pay Fees</a></div></div></header>
+<div id="bit-loader"><img src="/assets/images/bit-logo.png" alt="BIT Mesra"/><div class="spin"></div><div class="txt">BIT MESRA</div></div>
+<div class="topbar"><div class="container row"><div>BIT Patna | BIT Unified Digital Campus</div><div><a href="/">Main Portal</a><a href="/portal">ERP Login</a></div></div></div>
+<nav class="nav"><div class="container row"><div class="brand"><img class="brand-logo" src="/assets/images/bit-logo.png" alt="BIT Mesra logo"/><div><h1>BIT Patna</h1><small>Campus ERP Portal</small></div></div><div class="menu"><a href="/campuses/patna/">Dashboard</a><a href="#erp">ERP Modules</a><a href="#directory">Directory</a><a href="#admissions">Admissions</a><a href="/portal" class="btn small">Login</a></div></div></nav>
+<header class="hero2 hero-photo" style="background-image:url('/assets/images/campus/patna.svg')"><canvas class="ambient-canvas" data-ambient></canvas><div class="hero-overlay"></div><div class="container hero-content"><span class="pill">BIT Campus ERP System</span><h2>BIT Patna</h2><p>BIT Patna campus ERP portal: academics, admissions, fees, student services and operations.</p><div style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="/portal">Login to Campus ERP</a><a class="btn outline" style="background:#fff" href="/page/admissions.html">Apply for Admission</a><a class="btn outline" style="background:#fff" href="#directory">Full Directory</a></div></div></header>
 <section class="section"><div class="container"><div class="grid-4">
-<a class="qcard" href="/portal"><h3>Student ERP</h3><p>Login, profile, attendance, results.</p></a>
-<a class="qcard" href="#admissions"><h3>Admissions</h3><p>Apply and track admission status.</p></a>
-<a class="qcard" href="#fees"><h3>Fee Payment</h3><p>Invoices, online payment, receipts.</p></a>
-<a class="qcard" href="#services"><h3>Campus Services</h3><p>Hostel, library, requests, notices.</p></a>
+<a class="qcard" href="/portal"><h3>Student ERP</h3><p>Attendance, results, fees, requests.</p></a>
+<a class="qcard" href="/portal"><h3>Faculty ERP</h3><p>Classes, attendance, marks.</p></a>
+<a class="qcard" href="/portal"><h3>Admin ERP</h3><p>Masters, admissions, exams, reports.</p></a>
+<a class="qcard" href="/portal"><h3>Payments</h3><p>Invoice, online payment, receipt.</p></a>
+</div>
+<img class="campus-banner" src="/assets/images/campus/patna.svg" alt="BIT Patna campus"/>
+</div></section>
+<section id="erp" class="section alt"><div class="container"><h2>ERP Modules (This Campus)</h2><p class="lead">Separate ERP workspace for BIT Patna — click a module to open.</p>
+<div class="grid-4">
+<a class="card" href="/portal" style="display:block;color:inherit"><h3>Student</h3><p>Profile, enrollment, attendance, results, fees, receipts, requests, hostel, library.</p><span class="tag">Open</span></a>
+<a class="card" href="/portal" style="display:block;color:inherit"><h3>Faculty</h3><p>Offerings, attendance, assessments, student lists, locks.</p><span class="tag">Open</span></a>
+<a class="card" href="/portal" style="display:block;color:inherit"><h3>Admin/Office</h3><p>Users, admissions, exams, notices, reports, audit.</p><span class="tag">Open</span></a>
+<a class="card" href="/portal" style="display:block;color:inherit"><h3>Finance</h3><p>Fee structures, invoices, payments, refunds, receipts.</p><span class="tag">Open</span></a>
+<a class="card" href="/portal" style="display:block;color:inherit"><h3>Examination</h3><p>Sessions, forms, marks, publish results.</p><span class="tag">Open</span></a>
+<a class="card" href="/portal" style="display:block;color:inherit"><h3>Library</h3><p>Catalog, issue/return, status.</p><span class="tag">Open</span></a>
+<a class="card" href="/portal" style="display:block;color:inherit"><h3>Hostel</h3><p>Hostels, allocation, requests.</p><span class="tag">Open</span></a>
+<a class="card" href="/portal" style="display:block;color:inherit"><h3>HR & Services</h3><p>Employees, leave, payroll, service requests.</p><span class="tag">Open</span></a>
 </div></div></section>
-<section id="academics" class="section alt"><div class="container"><h2>Academics</h2><p class="lead">Academic services for BIT Patna.</p><div class="grid-3">
-<div class="card2"><h3>Programs</h3><ul><li>UG / PG / PhD programs (as applicable)</li><li>Department-wise curriculum</li><li>Academic calendar</li></ul></div>
-<div class="card2"><h3>Student Academics</h3><ul><li>Course registration / add-drop</li><li>Attendance & assessments</li><li>Results & grade cards</li></ul></div>
-<div class="card2"><h3>Faculty</h3><ul><li>Course offerings</li><li>Attendance/marks entry</li><li>Student lists</li></ul></div>
+
+<section id="directory" class="section"><div class="container"><h2>Complete BIT Campus Directory (ERP Managed)</h2><p class="lead">BIT ke liye complete campus directory — har campus ERP me listed/managed.</p>
+<div class="grid-3">
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>1. Entry & Campus Infrastructure</h3><ul><li><b>Main Entrance:</b> Grand Main Gate, Security Checkpoint, Visitor Reception, Visitor Parking, Digital Information Board</li><li><b>Systems:</b> Boom Barrier, RFID Entry, Face Recognition</li><li><b>Internal Roads:</b> 4-Lane Main Roads, Service Roads, Emergency Roads, Bicycle Tracks, Walking Tracks, Disabled-Friendly Pathways</li><li><b>Utilities:</b> Underground Electrical, Water Supply, Sewage, Drainage, Storm Water Management</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>2. Academic Buildings (Engineering)</h3><ul><li><b>CSE:</b> AI, ML, Deep Learning, NLP, Robotics, Computer Vision, Cyber Security, AR/VR, Data Science, Quantum Computing Labs</li><li><b>Mechanical:</b> Thermodynamics, Fluid Mechanics, CAD, CAM, Robotics Workshop, CNC, Manufacturing</li><li><b>Electrical:</b> High Voltage, Electrical Machines, Power Systems, Microgrid</li><li><b>Civil:</b> Concrete, Structural, Transportation, Geotechnical, Hydraulic</li><li><b>Electronics:</b> VLSI, Semiconductor, Embedded Systems, Communication, Antenna</li><li><b>Chemical:</b> Process, Reaction, Petroleum</li><li><b>Aerospace:</b> Wind Tunnel, Aerodynamics, Space Research, Flight Simulation</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>3. Science Schools</h3><ul><li><b>Physics:</b> Quantum Physics, Laser Research, Nuclear Physics, Material Science</li><li><b>Chemistry:</b> Organic, Analytical, Nanochemistry</li><li><b>Mathematics:</b> Computational Mathematics, Statistical Research</li><li><b>Biology:</b> Genetics, Microbiology, Biotechnology</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>4. Medical & Health Sciences</h3><ul><li>Medical College, Teaching Hospital, Dental, Nursing, Pharmacy</li><li>OPD, Emergency Room, ICU, Operation Theatre, Blood Bank</li><li>Pathology Lab, MRI Center, CT Scan Center</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>5. Business & Management</h3><ul><li>MBA Department, Finance Lab, Trading Room</li><li>Entrepreneurship Center, Case Study Center, Leadership Center</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>6. Law / Arts / Humanities</h3><ul><li>Moot Court, Legal Research, Constitutional Studies</li><li>Literature, Language Center, Psychology, Sociology, Journalism</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>7. Library Complex</h3><ul><li>Central Library, 24×7 Study Hall, Digital Library</li><li>Rare Books, Research Archive, E-Learning Center</li><li>Study Pods, Discussion Rooms, AI Search Stations</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>8. Research Park</h3><ul><li>AI Research Park, Semiconductor, Renewable Energy</li><li>Space Technology, Defense Technology, Nanotechnology, Biomedical Engineering</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>9. Startup & Innovation District</h3><ul><li>Incubator, Startup Offices, Accelerator, Investor Lounge, Product Testing</li><li>Makerspace, 3D Printing, Laser Cutting, Drone Development, Hardware Lab</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>10. Hostel City</h3><ul><li>Freshers/Senior/PG/PhD/International Hostels</li><li>WiFi, Laundry, Reading Rooms, Gym, Recreation, TV Room, Indoor Games</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>11. Faculty Housing</h3><ul><li>Professors Colony, Staff Quarters, Guest Houses, International Faculty Housing</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>12. Food District</h3><ul><li>Central Mess, Mini Mess, South/North Indian, International Cuisine</li><li>Bakery, Juice Bar, Coffee Shop, Night Canteen, Convenience Store</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>13. Sports City</h3><ul><li>Olympic/Cricket/Football/Hockey/Baseball/Rugby</li><li>Basketball/Badminton/Squash/Table Tennis</li><li>Olympic Swimming Pool, Archery Range, Shooting Range, Horse Riding Arena</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>14. Cultural District</h3><ul><li>Grand Auditorium (5000 seats), Open Air Theatre, Music Hall, Dance/Drama Studio</li><li>Fine Arts Gallery, Museum, Cultural Heritage Center</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>15. Digital Infrastructure</h3><ul><li>Campus-wide WiFi 6/7, Fiber Optic Backbone, Private Cloud</li><li>Supercomputer, GPU Data Center, AI Server Farm, Quantum Computing Center</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>16. Security System</h3><ul><li>CCTV Network, Drone Surveillance, Smart Security Center</li><li>Fire Stations, Emergency Response Center, Disaster Management Center</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>17. Medical & Wellness</h3><ul><li>Counseling Center, Mental Health Center, Stress Management Center</li><li>Gym, Yoga Center, Meditation Hall</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>18. Green Campus</h3><ul><li>Solar Power Plant, Wind Turbines, Biogas Plant, Rainwater Harvesting</li><li>Botanical Garden, Biodiversity Park, Artificial Lake</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>19. Transportation</h3><ul><li>Electric Buses, Metro Connectivity, Bicycle Sharing, EV Charging Network</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>20. Student Activities</h3><ul><li>Technical: Coding, AI, Robotics, Drone, Astronomy</li><li>Cultural: Dance, Music, Theatre, Photography</li><li>Professional: Finance, Consulting, Entrepreneurship</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>21. Placement Ecosystem</h3><ul><li>Placement Complex, Interview Towers, Corporate Interaction Center</li><li>Career Development, Coding Academy, Communication Center, Aptitude Training</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>22. International Center</h3><ul><li>International Student Office, Global Exchange Office, Visa Assistance, Language Labs</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>23. Administration</h3><ul><li>Chancellor/VC/Director/Registrar Offices</li><li>Finance, HR, Examination, Admissions Offices</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>24. Future-Ready Facilities</h3><ul><li>AI-Powered Smart Campus, Digital Twin Campus, Autonomous Delivery Robots</li><li>Smart Classrooms, VR Learning Centers, AR Labs</li><li>Smart Attendance, Blockchain Certificates</li></ul><span class="tag">Open ERP</span></a>
+<a class="card2" href="/portal" style="display:block;color:inherit"><h3>25. ERP Command Center</h3><ul><li>Student/Faculty/Admin/Finance/Exam/Library/Hostel/HR modules</li><li>Role-based access, audit, reports, campus isolation</li><li>Admissions, fees, payments, receipts, requests, notices</li></ul><span class="tag">Open ERP</span></a>
 </div></div></section>
-<section id="admissions" class="section"><div class="container"><h2>Admissions</h2><p class="lead">Admission process for BIT Patna.</p><div class="grid-3">
-<div class="card2"><h3>Apply</h3><p>Submit application online through unified portal.</p><p><a class="btn small" href="/page/admissions.html">Open Admissions</a></p></div>
-<div class="card2"><h3>Documents</h3><ul><li>Photo & ID proof</li><li>Academic mark sheets</li><li>Category/eligibility documents</li></ul></div>
-<div class="card2"><h3>Status & Support</h3><p>Track application status and get helpdesk support.</p><p><a class="btn small outline" href="/portal">Login to Track</a></p></div>
+
+<section id="admissions" class="section alt"><div class="container"><h2>Admissions & Fees</h2><div class="grid-3">
+<div class="card2"><h3>Apply Online</h3><p>Apply for BIT Patna.</p><p><a class="btn small" href="/page/admissions.html">Apply</a></p></div>
+<div class="card2"><h3>Pay Fees</h3><p>Pay fee online via ERP (gateway/receipt).</p><p><a class="btn small" href="/portal">Pay in ERP</a></p></div>
+<div class="card2"><h3>Track Status</h3><p>Track admission/payment/request status.</p><p><a class="btn small outline" href="/portal">Track</a></p></div>
 </div></div></section>
-<section id="fees" class="section alt"><div class="container"><h2>Fees & Payments</h2><p class="lead">Secure fee workflow (invoice -> payment -> receipt).</p><div class="grid-3">
-<div class="card2"><h3>Fee Invoice</h3><p>View term-wise fee invoices in ERP.</p></div>
-<div class="card2"><h3>Online Payment</h3><p>Pay via payment gateway (integration-ready). Demo mode available in portal.</p><p><a class="btn small" href="/portal">Pay in ERP</a></p></div>
-<div class="card2"><h3>Receipt</h3><p>Download/track payment receipts after successful payment.</p></div>
-</div></div></section>
-<section id="services" class="section"><div class="container"><h2>Campus Services</h2><p class="lead">All services for BIT Patna in one place.</p><div class="grid-4">
-<div class="card"><h3>Hostel</h3><p>Allocation and hostel requests.</p></div>
-<div class="card"><h3>Library</h3><p>Catalog, issue/return status.</p></div>
-<div class="card"><h3>Notices</h3><p>Campus notices and circulars.</p></div>
-<div class="card"><h3>Grievance/Requests</h3><p>Submit and track service requests.</p></div>
-</div></div></section>
-<section class="section alt"><div class="container"><h2>Contact</h2><div class="grid-2">
-<div class="card2"><h3>BIT Patna</h3><p><strong>Location:</strong> Patna, Bihar</p><p>Use unified ERP portal for academics, fees, admissions and support.</p></div>
-<div class="card2"><h3>Quick Links</h3><p><a class="btn small" href="/portal">ERP Login</a> <a class="btn small outline" href="/page/admissions.html">Admissions</a> <a class="btn small outline" href="/page/campuses.html">All Campuses</a> <a class="btn small outline" href="/">Main Portal</a></p></div>
-</div></div></section>
-<footer class="footer"><div class="container footer-grid"><div><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><img class="brand-logo" src="/assets/images/bit-logo.png" alt="BIT Mesra logo" style="width:40px;height:40px"/><h4 style="margin:0">BIT Unified Portal</h4></div><p class="small">Unified digital campus portal.</p></div><div><h4>Campus</h4><p class="small">BIT Patna<br/>Patna, Bihar</p></div><div><h4>Services</h4><p class="small"><a href="/portal">ERP</a><br/><a href="#fees">Fees</a><br/><a href="#admissions">Admissions</a></p></div><div><h4>Directory</h4><p class="small"><a href="/page/campuses.html">All Campuses</a></p></div></div></footer>
+<footer class="footer"><div class="container footer-grid"><div><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><img class="brand-logo" src="/assets/images/bit-logo.png" alt="BIT Mesra logo" style="width:40px;height:40px"/><h4 style="margin:0">BIT Patna ERP</h4></div><p class="small">Campus ERP portal.</p></div><div><h4>Campus</h4><p class="small">BIT Patna<br/>Patna, Bihar</p></div><div><h4>ERP</h4><p class="small"><a href="/portal">Login</a><br/><a href="#directory">Directory</a></p></div><div><h4>Main</h4><p class="small"><a href="/">BIT Main Portal</a><br/><a href="/page/campuses.html">All Campuses</a></p></div></div></footer>
+<script src="/js/ui.js"></script>
+<script>window.__hideBitLoader=function(){var l=document.getElementById('bit-loader'); if(!l) return; l.classList.add('hide'); setTimeout(function(){if(l) l.remove();},400)}; window.addEventListener('load',function(){setTimeout(window.__hideBitLoader,350)}); setTimeout(window.__hideBitLoader,2500);</script>
 </body></html>

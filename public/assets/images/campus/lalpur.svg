@@ -1,0 +1,8 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="700">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4b1d24"/><stop offset="55%" stop-color="#7a1f2b"/><stop offset="100%" stop-color="#b86b5a"/></linearGradient></defs>
+<rect width="1600" height="700" fill="url(#g)"/>
+<circle cx="1220" cy="140" r="220" fill="rgba(255,255,255,0.05)"/><circle cx="1400" cy="560" r="280" fill="rgba(255,255,255,0.04)"/>
+<text x="120" y="320" font-family="Arial,Helvetica,sans-serif" font-size="76" font-weight="700" fill="#fff">BIT LALPUR</text>
+<text x="120" y="390" font-family="Arial,Helvetica,sans-serif" font-size="34" fill="#f6e7e5">Birla Institute of Technology, Mesra - Lalpur Extension Centre</text>
+<text x="120" y="450" font-family="Arial,Helvetica,sans-serif" font-size="24" fill="#f0d8d5">Unified ERP Campus Portal</text>
+</svg>
