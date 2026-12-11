@@ -6,8 +6,38 @@
   <title>BIT Mesra - Unified Digital Campus Portal</title>
   <link rel="icon" type="image/png" href="/assets/images/bit-logo.png"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=light1"/>
-  
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    .hero2{background:linear-gradient(120deg,#7a1f2b 0%,#a5352f 55%,#c96a3a 100%);color:#fff;padding:56px 0}
+    .hero2 h2{font-size:42px;line-height:1.1;margin:10px 0 14px;max-width:900px}
+    .hero2 p{max-width:860px;color:#f7ece8;font-size:17px}
+    .pill{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700}
+    .quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:-26px}
+    .qcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.05)}
+    .qcard h3{margin:0 0 6px;color:var(--brand);font-size:18px}
+    .qcard p{margin:0;color:var(--muted);font-size:14px}
+    .section{padding:34px 0}
+    .section h2{margin:0 0 8px;color:#1f2a36;font-size:30px}
+    .section .lead{color:var(--muted);margin:0 0 18px}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .card2{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+    .card2 h3{margin:0 0 8px;color:var(--brand)}
+    .card2 p,.card2 li{color:#425466;font-size:14px}
+    .campus-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .campus{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+    .campus strong{display:block;color:#1f2a36}
+    .campus span{font-size:12px;color:var(--muted)}
+    .links{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .links a{display:block;background:#fff;border:1px solid var(--line);padding:12px 14px;border-radius:10px}
+    .notice{padding:10px 0;border-bottom:1px solid #edf1f5}
+    .notice:last-child{border-bottom:none}
+    .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+    .kpi2{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
+    .kpi2 .n{font-size:28px;font-weight:800;color:var(--brand)}
+    .kpi2 .l{font-size:12px;color:var(--muted);text-transform:uppercase}
+    @media (max-width:1000px){.quick-grid,.cards,.campus-grid,.kpis{grid-template-columns:1fr 1fr}.hero2 h2{font-size:34px}}
+    @media (max-width:700px){.quick-grid,.cards,.campus-grid,.links,.kpis{grid-template-columns:1fr}.hero2 h2{font-size:30px}}
+  </style>
 </head>
 <body>
 <div id="bit-loader"><img src="/assets/images/bit-logo.png" alt="BIT Mesra"/><div class="spin"></div><div class="txt">BIT MESRA</div></div>
@@ -97,7 +127,7 @@
     </div>
   </div>
 </section>
-<section id="services" class="section" >
+<section id="services" class="section" style="padding-top:0">
     <div class="container">
       <h2>Unified Services</h2>
       <p class="lead">All major BIT services brought into one platform instead of scattered pages.</p>
@@ -112,7 +142,7 @@
     </div>
   </section>
 
-  <section id="academics" class="section" class="section alt">
+  <section id="academics" class="section" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
     <div class="container">
       <h2>Academics</h2>
       <p class="lead">Programs and departments across BIT campuses (unified view).</p>
@@ -141,7 +171,7 @@
     </div>
   </section>
 
-  <section id="notices" class="section" >
+  <section id="notices" class="section" style="padding-top:0">
     <div class="container">
       <h2>Notices & Announcements</h2>
       <p class="lead">Live portal notices (from unified backend).</p>
@@ -149,7 +179,7 @@
     </div>
   </section>
 
-  <section id="contact" class="section" class="section alt">
+  <section id="contact" class="section" style="background:#fff;border-top:1px solid var(--line)">
     <div class="container">
       <h2>Contact & Helpdesk</h2>
       <p class="lead">Unified support for admissions, academics, ERP and campus services.</p>
