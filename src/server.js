@@ -206,6 +206,9 @@ function aiAnswer(message) {
 }
 
 function safeStr(v, max=500){ return String(v ?? '').trim().slice(0,max); }
+function deny(res, status, error, extra={}){ return json(res,status,{error, ...extra}); }
+function ensureCampusAccess(res, user, campusId){ if (campusId && !userHasCampusAccess(user,campusId)) { deny(res,403,'Forbidden: campus scope'); return false; } return true; }
+function ensureSelfOrRole(res, user, ownerUserId, roles=[]){ if (Number(user.id)===Number(ownerUserId)) return true; if (roles.length && roles.includes(user.role)) return true; deny(res,403,'Forbidden'); return false; }
 
 async function handleApi(req, res, pathname) {
   const db = getDb();
