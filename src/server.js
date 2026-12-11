@@ -141,6 +141,10 @@ function serveStatic(req, res, pathname) {
   const safe = path.normalize(filePath).replace(/^([\\/])+/, '');
   let full = path.join(PUBLIC_DIR, safe);
   if (!full.startsWith(PUBLIC_DIR)) return json(res, 403, { error: 'Forbidden' });
+  if (fs.existsSync(full) && fs.statSync(full).isDirectory()) {
+    const idx = path.join(full, 'index.html');
+    if (fs.existsSync(idx)) full = idx;
+  }
   if (!fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     // SPA-ish fallback for /portal pages
     if (pathname.startsWith('/portal')) full = path.join(PUBLIC_DIR, 'pages', 'portal.html');
