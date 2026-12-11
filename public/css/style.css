@@ -153,3 +153,10 @@ a,button,.btn,.qcard,.card,.campus,.side-link,input,select,textarea{transition:a
 .footer{margin-top:0}
 .footer .small a{display:inline-block;margin:2px 0}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* global dark palette enforcement */
+main,.main,.portal-wrap,.page-header,.section,.container{color:var(--ink)}
+.card h3,.card2 h3,.panel-card h3,.qcard h3,.brand h1,.section h2,.page-header h2{color:#f6efed!important}
+p,li,td,small,.small,.muted,label{color:inherit}
+.table-wrap table{background:#151517!important}
+a.side-link{color:#e8dedd!important}
+hr{border-color:#2a2325!important}
