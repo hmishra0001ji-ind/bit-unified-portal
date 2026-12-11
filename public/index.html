@@ -4,146 +4,166 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>BIT Mesra - Unified Digital Campus Portal</title>
-  <link rel="stylesheet" href="/css/style.css"/>
   <link rel="icon" type="image/png" href="/assets/images/bit-logo.png"/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    .hero2{background:linear-gradient(120deg,#7a1f2b 0%,#a5352f 55%,#c96a3a 100%);color:#fff;padding:56px 0}
+    .hero2 h2{font-size:42px;line-height:1.1;margin:10px 0 14px;max-width:900px}
+    .hero2 p{max-width:860px;color:#f7ece8;font-size:17px}
+    .pill{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700}
+    .quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:-26px}
+    .qcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.05)}
+    .qcard h3{margin:0 0 6px;color:var(--brand);font-size:18px}
+    .qcard p{margin:0;color:var(--muted);font-size:14px}
+    .section{padding:34px 0}
+    .section h2{margin:0 0 8px;color:#1f2a36;font-size:30px}
+    .section .lead{color:var(--muted);margin:0 0 18px}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .card2{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+    .card2 h3{margin:0 0 8px;color:var(--brand)}
+    .card2 p,.card2 li{color:#425466;font-size:14px}
+    .campus-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .campus{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+    .campus strong{display:block;color:#1f2a36}
+    .campus span{font-size:12px;color:var(--muted)}
+    .links{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .links a{display:block;background:#fff;border:1px solid var(--line);padding:12px 14px;border-radius:10px}
+    .notice{padding:10px 0;border-bottom:1px solid #edf1f5}
+    .notice:last-child{border-bottom:none}
+    .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+    .kpi2{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
+    .kpi2 .n{font-size:28px;font-weight:800;color:var(--brand)}
+    .kpi2 .l{font-size:12px;color:var(--muted);text-transform:uppercase}
+    @media (max-width:1000px){.quick-grid,.cards,.campus-grid,.kpis{grid-template-columns:1fr 1fr}.hero2 h2{font-size:34px}}
+    @media (max-width:700px){.quick-grid,.cards,.campus-grid,.links,.kpis{grid-template-columns:1fr}.hero2 h2{font-size:30px}}
+  </style>
 </head>
 <body>
   <div class="topbar">
     <div class="container row">
-      <div>Birla Institute of Technology, Mesra | Ranchi, Jharkhand</div>
+      <div>Birla Institute of Technology, Mesra | Unified Digital Campus</div>
       <div>
         <a href="/page/admissions.html">Admissions</a>
-        <a href="https://erpportal.bitmesra.ac.in/" target="_blank" rel="noopener">Official ERP</a>
+        <a href="/portal">ERP Login</a>
         <a href="#contact">Contact</a>
       </div>
     </div>
   </div>
+
   <nav class="nav">
     <div class="container row">
       <div class="brand">
         <img class="brand-logo" src="/assets/images/bit-logo.png" alt="BIT Mesra logo"/>
         <div>
           <h1>BIT Mesra</h1>
-          <small>Unified Digital Campus Portal (Website + ERP)</small>
+          <small>Unified Digital Campus Portal</small>
         </div>
       </div>
       <div class="menu">
-        <a href="#about">About</a>
-        <a href="#academics">Academics</a>
+        <a href="#services">Services</a>
+        <a href="/page/academics.html">Academics</a>
+        <a href="/page/campuses.html">Campuses</a>
         <a href="#notices">Notices</a>
-        <a href="#placements">Placements</a>
-        <a href="/portal" class="btn small">ERP Login</a>
+        <a href="/page/admissions.html">Admissions</a>
+        <a href="/portal" class="btn small">Login to ERP</a>
       </div>
     </div>
   </nav>
 
-  <header class="hero">
-    <div class="container hero-grid">
-      <div>
-        <p class="tag" style="background:rgba(255,255,255,.15);color:#fff">Unified Portal • Website + ERP • AI Assist</p>
-        <h2>One BIT Platform for Students, Faculty & Administration</h2>
-        <p>A consolidated digital campus experience inspired by BIT Mesra's public website and ERP ecosystem — bringing academics, exams, fees, hostel, library, grievances and placements into one secure portal.</p>
-        <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap">
-          <a class="btn" href="/portal">Open ERP Portal</a>
-          <a class="btn outline" style="color:#fff;border-color:#fff" href="#notices">View Notices</a>
-        </div>
-      </div>
-      <div class="panel">
-        <h3>Quick Links (consolidated)</h3>
-        <a href="https://bitmesra.ac.in/" target="_blank" rel="noopener">BIT Mesra Official Website</a>
-        <a href="https://erpportal.bitmesra.ac.in/login.htm" target="_blank" rel="noopener">Official ERP Login</a>
-        <a href="https://tp.bitmesra.co.in/" target="_blank" rel="noopener">Placement Portal</a>
-        <a href="https://alumni.bitmesra.ac.in/" target="_blank" rel="noopener">Alumni Portal (BITMAA)</a>
-        <a href="https://onlinesbi.sbi/sbicollect/icollecthome.htm?corpID=322526" target="_blank" rel="noopener">SB Collect / Fees</a>
+  <header class="hero2">
+    <div class="container">
+      <span class="pill">One portal for students, faculty, admin & admissions</span>
+      <h2>One BIT Portal. All Campuses. All Services.</h2>
+      <p>Unified digital platform for BIT Mesra ecosystem — admissions, academics, ERP services, fees, exams, grievances, placements, library, hostel and campus information in one place.</p>
+      <div style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap">
+        <a class="btn" href="/portal">Open ERP Portal</a>
+        <a class="btn outline" style="background:#fff" href="/page/admissions.html">Admissions</a>
+        <a class="btn outline" style="color:#fff;border-color:#fff" href="#services">Explore Services</a>
       </div>
     </div>
   </header>
 
   <div class="container">
-    <div class="stats" id="statsRow">
-      <div class="stat"><div class="n" id="stStudents">-</div><div class="l">Students</div></div>
-      <div class="stat"><div class="n" id="stFaculty">-</div><div class="l">Faculty</div></div>
-      <div class="stat"><div class="n" id="stDepts">-</div><div class="l">Departments</div></div>
-      <div class="stat"><div class="n" id="stCourses">-</div><div class="l">Courses</div></div>
-      <div class="stat"><div class="n" id="stNotices">-</div><div class="l">Notices</div></div>
-      <div class="stat"><div class="n" id="stDrives">-</div><div class="l">Open Drives</div></div>
+    <div class="quick-grid">
+      <a class="qcard" href="/portal"><h3>Student ERP</h3><p>Profile, attendance, results, fees, registration, requests.</p></a>
+      <a class="qcard" href="/portal"><h3>Faculty Portal</h3><p>Offerings, attendance, marks, assessments, course roster.</p></a>
+      <a class="qcard" href="/portal"><h3>Admin Console</h3><p>Masters, users, admissions, exams, fees, workflows, audit.</p></a>
+      <a class="qcard" href="/page/admissions.html"><h3>Admissions</h3><p>Programs, eligibility, application flow, campus-wise admission info.</p></a>
     </div>
   </div>
 
-  <section id="about">
-    <div class="container grid-2">
-      <div>
-        <div class="section-title"><div><h2>About BIT Mesra</h2><p>Legacy of leadership since 1955</p></div></div>
-        <div class="card">
-          <p>Birla Institute of Technology, Mesra (Ranchi, Jharkhand) is a deemed-to-be university established in 1955 by Shri B.M. Birla. This unified portal consolidates key services from BIT's public websites and ERP ecosystem into one role-based platform for students, faculty, and administrators.</p>
-          <p style="margin-top:10px"><strong>Vision:</strong> To become a globally recognized academic institution in consonance with social, economic and ecological environment, striving for excellence in education, research and technological service.</p>
-          <div style="margin-top:14px">
-            <span class="tag">NAAC A</span><span class="tag">Deemed University</span><span class="tag">Multi-campus</span><span class="tag">ERP Integrated</span>
-          </div>
-        </div>
-      </div>
-      <div>
-        <div class="section-title"><div><h2>Smart Search</h2><p>Prefix-search (Trie DSA) across courses/departments/programs</p></div></div>
-        <div class="card">
-          <label for="smartSearch">Search course / department / program</label>
-          <input id="smartSearch" placeholder="Try: CS, Data, Management..." oninput="doSearch(this.value)"/>
-          <div id="searchResults" style="margin-top:12px" class="small">Type to search.</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="academics" style="padding-top:0">
+  <section class="section">
     <div class="container">
-      <div class="section-title">
-        <div><h2>Academics & Departments</h2><p>Consolidated from BIT Mesra academic structure</p></div>
-        <a href="/page/admissions.html" class="btn outline small">Admission Info</a>
-      </div>
-      <div class="grid-3" id="deptCards">
-        <div class="card"><p>Loading departments...</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="notices" style="padding-top:0">
-    <div class="container grid-2">
-      <div>
-        <div class="section-title"><div><h2>Notices & Announcements</h2><p>Unified notice board (auto-categorized)</p></div></div>
-        <div class="card" id="noticeList"><p>Loading notices...</p></div>
-      </div>
-      <div id="placements">
-        <div class="section-title"><div><h2>Placement Drives</h2><p>From placement ecosystem</p></div></div>
-        <div class="card" id="driveList"><p>Loading drives...</p></div>
+      <div class="kpis">
+        <div class="kpi2"><div class="n">7</div><div class="l">Campuses/Units</div></div>
+        <div class="kpi2"><div class="n">10+</div><div class="l">ERP Modules</div></div>
+        <div class="kpi2"><div class="n">1</div><div class="l">Unified Login</div></div>
+        <div class="kpi2"><div class="n">Role</div><div class="l">Based Access</div></div>
+        <div class="kpi2"><div class="n">24x7</div><div class="l">Portal Access</div></div>
       </div>
     </div>
   </section>
 
-  <section style="padding-top:0">
-    <div class="container grid-3">
-      <div class="card">
-        <h3>ERP Services</h3>
-        <p>Student profile, enrollment, attendance, results, fee invoices/payments, grievances, library & hostel.</p>
-      </div>
-      <div class="card">
-        <h3>Role-Based Access</h3>
-        <p>Admin, Faculty, Student roles with data isolation (students see only own records; faculty only assigned courses).</p>
-      </div>
-      <div class="card">
-        <h3>AI Automation</h3>
-        <p>Built-in BIT Assist for FAQs + auto notice categorization/priority for admin workflows (local, no secrets).</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="contact" style="padding-top:0">
+  <section id="services" class="section" style="padding-top:0">
     <div class="container">
-      <div class="section-title"><div><h2>Contact</h2><p>BIT Mesra (official contact references)</p></div></div>
-      <div class="card">
-        <div class="grid-3">
-          <div><strong>Main Campus</strong><p class="small">Birla Institute of Technology, Mesra, Ranchi - 835215, Jharkhand, India</p></div>
-          <div><strong>Admissions</strong><p class="small">admissions@bitmesra.ac.in<br/>Toll Free: 1800-345-7057 / 1800-345-7058</p></div>
-          <div><strong>ERP / Accounts</strong><p class="small">ERP Portal: erpportal.bitmesra.ac.in<br/>Registrar: registrar@bitmesra.ac.in</p></div>
-        </div>
+      <h2>Unified Services</h2>
+      <p class="lead">All major BIT services brought into one platform instead of scattered pages.</p>
+      <div class="cards">
+        <div class="card2"><h3>Academics & ERP</h3><ul><li>Student profile & enrollment</li><li>Course registration / add-drop</li><li>Attendance & assessments</li><li>Results publication</li></ul></div>
+        <div class="card2"><h3>Finance & Admin</h3><ul><li>Fee structures/invoices/payments</li><li>Refund workflow</li><li>Service requests & grievances</li><li>Role-based admin controls</li></ul></div>
+        <div class="card2"><h3>Campus Life</h3><ul><li>Hostel allocation basics</li><li>Library issue/return</li><li>Notices & announcements</li><li>Placement drives</li></ul></div>
+        <div class="card2"><h3>Admissions</h3><ul><li>Program discovery</li><li>Application submission</li><li>Admission review/convert</li><li>Official admission portal link</li></ul></div>
+        <div class="card2"><h3>Exams</h3><ul><li>Exam sessions</li><li>Student exam forms</li><li>Admin form review</li><li>Result workflows</li></ul></div>
+        <div class="card2"><h3>Placements</h3><ul><li>Company/drive listing</li><li>Placement applications</li><li>Student placement view</li><li>Admin drive management</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="academics" class="section" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+    <div class="container">
+      <h2>Academics</h2>
+      <p class="lead">Programs and departments across BIT campuses (unified view).</p>
+      <div class="cards">
+        <div class="card2"><h3>Undergraduate</h3><p>B.Tech, B.Arch, B.Pharm, BBA, BCA, BHMCT, Integrated M.Sc. and other UG programs.</p></div>
+        <div class="card2"><h3>Postgraduate</h3><p>M.Tech, MBA, MCA, M.Pharm, M.Sc., MUP and other PG programs.</p></div>
+        <div class="card2"><h3>Doctoral</h3><p>Ph.D. programs across engineering, sciences, management, architecture and more.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="campuses" class="section">
+    <div class="container">
+      <h2>Campuses</h2>
+      <p class="lead">All BIT campuses/units in one unified portal.</p>
+      <div class="campus-grid">
+        <div class="campus"><strong>BIT Mesra (Main)</strong><span>Ranchi, Jharkhand</span></div>
+        <div class="campus"><strong>BIT Patna</strong><span>Off Campus</span></div>
+        <div class="campus"><strong>BIT Deoghar</strong><span>Off Campus</span></div>
+        <div class="campus"><strong>BIT Jaipur</strong><span>Off Campus</span></div>
+        <div class="campus"><strong>BIT Lalpur</strong><span>Off Campus</span></div>
+        <div class="campus"><strong>BIT Noida</strong><span>Off Campus</span></div>
+        <div class="campus"><strong>University Polytechnic</strong><span>Mesra</span></div>
+        <div class="campus"><strong>More Extensions</strong><span>Integrated as configured</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="notices" class="section" style="padding-top:0">
+    <div class="container">
+      <h2>Notices & Announcements</h2>
+      <p class="lead">Live portal notices (from unified backend).</p>
+      <div class="card2" id="noticeList"><div class="notice">Loading notices...</div></div>
+    </div>
+  </section>
+
+  <section id="contact" class="section" style="background:#fff;border-top:1px solid var(--line)">
+    <div class="container">
+      <h2>Contact & Helpdesk</h2>
+      <p class="lead">Unified support for admissions, academics, ERP and campus services.</p>
+      <div class="cards">
+        <div class="card2"><h3>Main Campus</h3><p>Birla Institute of Technology, Mesra<br/>Ranchi - 835215, Jharkhand, India</p></div>
+        <div class="card2"><h3>Support</h3><p>Admissions: admissions@bitmesra.ac.in<br/>Phone: 0651-2275868<br/>Toll Free: 1800-345-7057 / 7058</p></div>
+        <div class="card2"><h3>ERP Help</h3><p>For login, registration, fees, results and service requests use the unified ERP portal.</p><p style="margin-top:10px"><a class="btn" href="/portal">Go to ERP</a></p></div>
       </div>
     </div>
   </section>
@@ -152,11 +172,11 @@
     <div class="container footer-grid">
       <div>
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><img class="brand-logo" src="/assets/images/bit-logo.png" alt="BIT Mesra logo" style="width:40px;height:40px"/><h4 style="margin:0">BIT Unified Portal</h4></div>
-        <p class="small">A demo unified website + ERP for BIT Mesra ecosystem. Built for academic/project use. Official links are provided for real services.</p>
+        <p class="small">Unified digital campus portal for BIT ecosystem (website + ERP workflows).</p>
       </div>
-      <div><h4>Portals</h4><p class="small"><a href="/portal">ERP Login</a><br/><a href="https://bitmesra.ac.in/" target="_blank">bitmesra.ac.in</a><br/><a href="https://tp.bitmesra.co.in/" target="_blank">Placement Portal</a></p></div>
-      <div><h4>Campuses</h4><p class="small">Mesra • Lalpur • Deoghar • Patna • Jaipur • Noida • University Polytechnic</p></div>
-      <div><h4>Note</h4><p class="small">This MVP uses local demo data and safe local payment recording (no real gateway). [ASSUMED]</p></div>
+      <div><h4>Portals</h4><p class="small"><a href="/portal">ERP Login</a><br/><a href="/page/admissions.html">Admissions</a></p></div>
+      <div><h4>Campuses</h4><p class="small">Mesra • Patna • Deoghar • Jaipur • Lalpur • Noida • Polytechnic</p></div>
+      <div><h4>Contact</h4><p class="small">BIT Mesra, Ranchi - 835215, Jharkhand, India</p></div>
     </div>
   </footer>
   <script src="/js/public.js"></script>

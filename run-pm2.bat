@@ -1,0 +1,5 @@
+@echo off
+cd /d %~dp0
+pm2 start ecosystem.config.cjs --env development
+pm2 status
+pause

@@ -225,10 +225,15 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/ready' && method === 'GET') {
     try { db.prepare('SELECT 1 as ok').get(); return json(res,200,{ok:true,db:true}); } catch(e) { return json(res,503,{ok:false,db:false}); }
   }
+  if (pathname === '/api/live' && method === 'GET') {
+    return json(res,200,{ok:true,live:true});
+  }
   if (pathname === '/api/metrics' && method === 'GET') {
     const users = db.prepare('SELECT COUNT(*) c FROM users').get().c;
     const sessions = db.prepare("SELECT COUNT(*) c FROM sessions WHERE revoked_at IS NULL").get().c;
     const audits = db.prepare('SELECT COUNT(*) c FROM audit_logs').get().c;
+    const body = `bit_up 1\nbit_uptime_seconds ${Math.floor(process.uptime())}\nbit_users_total ${users}\nbit_sessions_active ${sessions}\nbit_audit_logs_total ${audits}\n`;
+    if (String(parseUrl(req).query.format||'') === 'prom') return send(res,200,body,{'Content-Type':'text/plain; version=0.0.4; charset=utf-8'});
     return json(res,200,{ok:true,uptime_sec:Math.floor(process.uptime()),users,sessions,audits,env:process.env.NODE_ENV||'development'});
   }
 
