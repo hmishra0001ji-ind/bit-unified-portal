@@ -165,8 +165,65 @@ function migrateDb(db) {
     -- Report engine
     CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT NOT NULL, dataset TEXT, config_json TEXT, active INTEGER DEFAULT 1);
     CREATE TABLE IF NOT EXISTS report_widgets (id INTEGER PRIMARY KEY AUTOINCREMENT, report_id INTEGER REFERENCES reports(id), name TEXT, widget_type TEXT, config_json TEXT);
+    -- Multi-tenant
+    CREATE TABLE IF NOT EXISTS tenants (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT NOT NULL, status TEXT DEFAULT 'active', created_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS tenant_settings (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER REFERENCES tenants(id), key TEXT NOT NULL, value_json TEXT, UNIQUE(tenant_id,key));
+    -- Config engine
+    CREATE TABLE IF NOT EXISTS system_settings (key TEXT PRIMARY KEY, value_json TEXT);
+    CREATE TABLE IF NOT EXISTS module_settings (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER REFERENCES tenants(id), module_code TEXT, enabled INTEGER DEFAULT 1, config_json TEXT);
+    CREATE TABLE IF NOT EXISTS feature_flags (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER REFERENCES tenants(id), flag_key TEXT NOT NULL, enabled INTEGER DEFAULT 0, config_json TEXT, UNIQUE(tenant_id,flag_key));
+    -- Workflow 2.0
+    CREATE TABLE IF NOT EXISTS workflow_versions (id INTEGER PRIMARY KEY AUTOINCREMENT, workflow_id INTEGER REFERENCES workflows(id), version INTEGER, status TEXT DEFAULT 'draft', created_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS workflow_conditions (id INTEGER PRIMARY KEY AUTOINCREMENT, workflow_step_id INTEGER REFERENCES workflow_steps(id), expression_json TEXT);
+    -- Metadata engine
+    CREATE TABLE IF NOT EXISTS meta_entities (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, config_json TEXT);
+    CREATE TABLE IF NOT EXISTS meta_fields (id INTEGER PRIMARY KEY AUTOINCREMENT, entity_id INTEGER REFERENCES meta_entities(id), field_key TEXT, field_type TEXT, config_json TEXT);
+    CREATE TABLE IF NOT EXISTS meta_relations (id INTEGER PRIMARY KEY AUTOINCREMENT, from_entity_id INTEGER REFERENCES meta_entities(id), to_entity_id INTEGER REFERENCES meta_entities(id), relation_type TEXT, config_json TEXT);
+    -- Notifications
+    CREATE TABLE IF NOT EXISTS notification_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, channel TEXT, subject TEXT, body_template TEXT, active INTEGER DEFAULT 1);
+    CREATE TABLE IF NOT EXISTS notification_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, template_code TEXT, channel TEXT, recipient TEXT, payload_json TEXT, status TEXT DEFAULT 'pending', created_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS notification_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, queue_id INTEGER, channel TEXT, recipient TEXT, status TEXT, error TEXT, created_at TEXT DEFAULT (datetime('now')));
+    -- DMS
+    CREATE TABLE IF NOT EXISTS document_types (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT);
+    CREATE TABLE IF NOT EXISTS documents (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER REFERENCES tenants(id), owner_user_id INTEGER REFERENCES users(id), document_type_id INTEGER REFERENCES document_types(id), title TEXT, storage_key TEXT, mime_type TEXT, size_bytes INTEGER, created_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS document_versions (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER REFERENCES documents(id), version INTEGER, storage_key TEXT, created_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS document_access (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER REFERENCES documents(id), user_id INTEGER REFERENCES users(id), permission TEXT);
+    -- Timetable
+    CREATE TABLE IF NOT EXISTS rooms (id INTEGER PRIMARY KEY AUTOINCREMENT, campus_id INTEGER REFERENCES campuses(id), code TEXT, name TEXT, capacity INTEGER);
+    CREATE TABLE IF NOT EXISTS timetable_slots (id INTEGER PRIMARY KEY AUTOINCREMENT, offering_id INTEGER REFERENCES course_offerings(id), room_id INTEGER REFERENCES rooms(id), day_of_week INTEGER, start_hour INTEGER, end_hour INTEGER);
+    CREATE TABLE IF NOT EXISTS calendar_events (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER REFERENCES tenants(id), title TEXT, event_type TEXT, start_at TEXT, end_at TEXT, config_json TEXT);
+    -- Events
+    CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER REFERENCES tenants(id), campus_id INTEGER REFERENCES campuses(id), title TEXT, event_type TEXT, start_at TEXT, end_at TEXT, status TEXT DEFAULT 'planned');
+    CREATE TABLE IF NOT EXISTS event_registrations (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER REFERENCES events(id), user_id INTEGER REFERENCES users(id), status TEXT DEFAULT 'registered', created_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS event_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER REFERENCES events(id), user_id INTEGER REFERENCES users(id), attended INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS event_certificates (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER REFERENCES events(id), user_id INTEGER REFERENCES users(id), certificate_url TEXT);
+    CREATE TABLE IF NOT EXISTS event_sponsors (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER REFERENCES events(id), name TEXT, amount REAL);
+    -- Alumni extended
+    CREATE TABLE IF NOT EXISTS alumni_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, alumni_id INTEGER REFERENCES alumni(id), title TEXT, company TEXT, posted_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS alumni_donations (id INTEGER PRIMARY KEY AUTOINCREMENT, alumni_id INTEGER REFERENCES alumni(id), amount REAL, donated_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS alumni_mentorships (id INTEGER PRIMARY KEY AUTOINCREMENT, alumni_id INTEGER REFERENCES alumni(id), student_id INTEGER REFERENCES students(id), status TEXT DEFAULT 'active');
+    -- BI
+    CREATE TABLE IF NOT EXISTS bi_datasets (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, query_sql TEXT, config_json TEXT);
+    CREATE TABLE IF NOT EXISTS bi_dashboards (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, config_json TEXT);
+    CREATE TABLE IF NOT EXISTS bi_widgets (id INTEGER PRIMARY KEY AUTOINCREMENT, dashboard_id INTEGER REFERENCES bi_dashboards(id), name TEXT, widget_type TEXT, config_json TEXT);
+    CREATE TABLE IF NOT EXISTS bi_metrics (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, formula_json TEXT);
+    -- Search platform
+    CREATE TABLE IF NOT EXISTS search_documents (id INTEGER PRIMARY KEY AUTOINCREMENT, entity_type TEXT, entity_id INTEGER, title TEXT, content TEXT, campus_id INTEGER, updated_at TEXT DEFAULT (datetime('now')));
+    -- Plugin marketplace
+    CREATE TABLE IF NOT EXISTS plugins (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, version TEXT, enabled INTEGER DEFAULT 0, config_json TEXT);
+    CREATE TABLE IF NOT EXISTS plugin_extensions (id INTEGER PRIMARY KEY AUTOINCREMENT, plugin_id INTEGER REFERENCES plugins(id), extension_point TEXT, config_json TEXT);
+    -- AI layer
+    CREATE TABLE IF NOT EXISTS ai_agents (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, config_json TEXT, active INTEGER DEFAULT 1);
+    CREATE TABLE IF NOT EXISTS ai_memory (id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id INTEGER REFERENCES ai_agents(id), user_id INTEGER REFERENCES users(id), memory_json TEXT, updated_at TEXT DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS ai_prompts (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, template TEXT, config_json TEXT);
+    CREATE TABLE IF NOT EXISTS ai_workflows (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, config_json TEXT, active INTEGER DEFAULT 1);
+    CREATE TABLE IF NOT EXISTS ai_actions (id INTEGER PRIMARY KEY AUTOINCREMENT, workflow_id INTEGER REFERENCES ai_workflows(id), action_type TEXT, config_json TEXT);
+
     -- seed default config records (data-driven foundation)
+    INSERT OR IGNORE INTO tenants(id,code,name,status) VALUES (1,'bit-default','BIT Default Tenant','active');
     INSERT OR IGNORE INTO organizations(id,code,name,type,active) VALUES (1,'BIT','Birla Institute of Technology','university',1);
+    INSERT OR IGNORE INTO feature_flags(id,tenant_id,flag_key,enabled,config_json) VALUES (1,1,'multi_campus',1,'{}'),(2,1,'hostel_module',1,'{}'),(3,1,'placement_module',1,'{}');
+    INSERT OR IGNORE INTO plugins(id,code,name,version,enabled,config_json) VALUES (1,'hostel','Hostel Plugin','1.0.0',1,'{}'),(2,'library','Library Plugin','1.0.0',1,'{}'),(3,'exam','Examination Plugin','1.0.0',1,'{}');
     INSERT OR IGNORE INTO workflows(id,code,name,entity_type,active) VALUES (1,'admission_approval','Admission Approval','admission_application',1);
     INSERT OR IGNORE INTO workflow_steps(id,workflow_id,step_order,name,role_name,active) VALUES (1,1,1,'Review','ADMISSION_ADMIN',1),(2,1,2,'Approve','ADMIN',1);
     INSERT OR IGNORE INTO forms(id,code,name,entity_type,active) VALUES (1,'admission_form','Admission Form','admission_application',1);

@@ -620,3 +620,76 @@ The system is considered successful when:
 3. New university onboarding requires configuration only.
 4. New ERP modules plug in without architecture changes.
 5. Platform becomes the foundation of a future AI Software Generation SaaS.
+
+---
+
+# Multi-Tenant Architecture
+
+The platform must support multiple organizations from a single deployment.
+
+```text
+Tenant
+├── Organization
+├── Campus
+├── Department
+├── Users
+└── Settings
+```
+
+Core Entities: `TENANTS`, `ORGANIZATIONS`, `TENANT_SETTINGS`
+
+# Configuration Engine
+
+```text
+System Settings
+Module Settings
+Feature Flags
+Tenant Settings
+```
+
+# Workflow Engine 2.0
+
+```text
+Workflow -> Workflow Version -> Workflow Step -> Workflow Condition
+Workflow Approver / Workflow State / Workflow Action / Workflow Approval
+```
+
+# Universal Metadata Engine
+
+```text
+Entity / Field / Relation / Workflow / Form / Permission
+Prompt -> Metadata -> Database -> API -> Frontend -> Deployment
+```
+
+# Notification Engine
+`NOTIFICATION_TEMPLATES`, `NOTIFICATION_QUEUE`, `NOTIFICATION_LOGS` (Email/SMS/WhatsApp/Push/In-App)
+
+# Document Management System (DMS)
+`DOCUMENTS`, `DOCUMENT_TYPES`, `DOCUMENT_VERSIONS`, `DOCUMENT_ACCESS`
+
+# Timetable Engine
+`Timetable/Slots`, `Rooms`, `Faculty Slot`, `Course Slot`, `Calendar Events`
+
+# Event Management System
+`Events`, `Registrations`, `Attendance`, `Certificates`, `Sponsors`
+
+# Alumni Management
+`Alumni`, `Jobs`, `Donations`, `Mentorship`, `Events`
+
+# Business Intelligence Layer
+`KPIs`, `Dashboards`, `Reports`, `Widgets`, `Metrics` / `bi_datasets`
+
+# Data Warehouse Layer
+`ERP Database -> ETL -> Data Warehouse -> Analytics -> AI Models`
+
+# Search Platform
+`search_documents` (student/faculty/document/research/global search; future OpenSearch/ElasticSearch)
+
+# Feature Flag System
+`FEATURE_FLAGS`
+
+# Plugin Marketplace
+`plugins`, `plugin_extensions` (Core Platform -> Plugins -> Extensions)
+
+# AI Layer
+`ai_agents`, `ai_memory`, `ai_prompts`, `ai_workflows`, `ai_actions`
