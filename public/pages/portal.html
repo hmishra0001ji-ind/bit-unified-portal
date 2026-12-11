@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>BIT ERP Portal - Unified</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+  <nav class="nav">
+    <div class="container row">
+      <div class="brand">
+        <div class="logo">BIT</div>
+        <div>
+          <h1>BIT ERP Portal</h1>
+          <small>Unified Student / Faculty / Admin</small>
+        </div>
+      </div>
+      <div class="menu">
+        <a href="/">Public Website</a>
+        <a href="#" id="logoutBtn" class="btn small outline hidden" onclick="logout();return false;">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="portal-wrap">
+    <div id="loginView" class="login-box">
+      <h2 style="margin:0 0 6px;color:var(--brand)">Sign in to ERP</h2>
+      <p class="small">Use demo credentials (local MVP). Role-based access with data isolation.</p>
+      <div id="loginMsg"></div>
+      <label>Email / User ID</label>
+      <input id="loginEmail" placeholder="you@bitmesra.ac.in" value="btech10001.24@bitmesra.ac.in"/>
+      <label>Password</label>
+      <input id="loginPassword" type="password" value="Student@123"/>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" onclick="login()">Login</button>
+      </div>
+      <div class="msg info" style="margin-top:16px">
+        <strong>Demo logins</strong><br/>
+        Admin: <code>admin@bitmesra.ac.in</code> / <code>Admin@123</code><br/>
+        Faculty: <code>skumar@bitmesra.ac.in</code> / <code>Faculty@123</code><br/>
+        Student: <code>btech10001.24@bitmesra.ac.in</code> / <code>Student@123</code>
+      </div>
+    </div>
+
+    <div id="appView" class="portal-layout hidden">
+      <aside class="sidebar">
+        <div class="who">
+          <div class="name" id="whoName"></div>
+          <div class="role" id="whoRole"></div>
+          <div class="small" id="whoEmail"></div>
+        </div>
+        <div id="sideNav"></div>
+      </aside>
+      <main class="main">
+        <div id="mainContent"></div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/portal.js"></script>
+</body>
+</html>
