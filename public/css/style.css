@@ -160,3 +160,9 @@ p,li,td,small,.small,.muted,label{color:inherit}
 .table-wrap table{background:#151517!important}
 a.side-link{color:#e8dedd!important}
 hr{border-color:#2a2325!important}
+/* force dark on legacy inline/light elements */
+[style*="background:#fff"],[style*="background: #fff"],[style*="background:white"]{background:#151517!important;color:#f7f4f2!important}
+[style*="color:#17212b"],[style*="color: #17212b"]{color:#f7f4f2!important}
+body,.portal-wrap,main,.main{background:#0b0b0c!important;color:#f7f4f2!important}
+a{color:#e7b0b5}
+table{color:#f7f4f2!important}
