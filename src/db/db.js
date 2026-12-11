@@ -21,6 +21,7 @@ function initDb() {
   const schema = fs.readFileSync(SCHEMA_PATH, 'utf8');
   db.exec(schema);
   migrateDb(db);
+  try { db.prepare("INSERT OR IGNORE INTO schema_migrations(id) VALUES ('baseline_v1')").run(); } catch {}
   seedIfEmpty(db);
   return db;
 }
@@ -34,6 +35,10 @@ function addColumnIfMissing(db, table, col, defSql) {
 
 function migrateDb(db) {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      id TEXT PRIMARY KEY,
+      applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
     CREATE TABLE IF NOT EXISTS sessions (
       id TEXT PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
