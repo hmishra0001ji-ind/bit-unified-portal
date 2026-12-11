@@ -208,3 +208,7 @@ body::before{
   .campus-banner,.campus-img-banner{aspect-ratio:4/3;min-height:160px}
   .hero2 h2{font-size:34px}
 }
+/* global responsive media */
+img,video{max-width:100%;height:auto}
+.campus{display:block}
+.campus-grid .campus,.grid-4 .campus{width:100%}
