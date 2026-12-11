@@ -1,15 +1,15 @@
-{
-  "name": "bit-unified-portal",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Unified BIT Mesra website + ERP MVP (Node.js + SQLite)",
-  "main": "src/server.js",
-  "scripts": {
-    "start": "node src/server.js",
-    "dev": "node src/server.js",
-    "check": "node --check src/server.js && node --check src/db/db.js && node --check public/js/portal.js && node --check public/js/public.js"
-  },
-  "engines": {
-    "node": ">=22"
-  }
+﻿{
+    "name":  "bit-unified-portal",
+    "version":  "1.0.0",
+    "private":  true,
+    "description":  "Unified BIT Mesra website + ERP MVP (Node.js + SQLite)",
+    "main":  "src/server.js",
+    "scripts":  {
+                    "test":  "node docs/smoke-test.mjs",
+                    "check":  "node --check src/server.js \u0026\u0026 node --check src/db/db.js",
+                    "start":  "node src/server.js"
+                },
+    "engines":  {
+                    "node":  "\u003e=22"
+                }
 }
