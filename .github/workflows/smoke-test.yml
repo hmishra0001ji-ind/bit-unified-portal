@@ -18,5 +18,6 @@ jobs:
         run: node docs/smoke-test.mjs
       - name: Verify no secrets tracked
         run: |
-          test ! -f .env
-          test ! -f data.sqlite
+          git ls-files --error-unmatch .env && exit 1 || true
+          git ls-files --error-unmatch data.sqlite && exit 1 || true
+          echo "ok"
