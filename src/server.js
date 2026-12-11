@@ -230,7 +230,7 @@ async function handleApi(req, res, pathname) {
     return json(res, 200, { ok: true, service: 'bit-unified-portal', ts: new Date().toISOString(), env: process.env.NODE_ENV || 'development' });
   }
   if (pathname === '/api/ready' && method === 'GET') {
-    try { db.prepare('SELECT 1 as ok').get(); return json(res,200,{ok:true,db:true}); } catch(e) { return json(res,503,{ok:false,db:false}); }
+    try { db.prepare('SELECT 1 as ok').get(); return json(res,200,{ok:true,db:true,driver:(process.env.DB_DRIVER||'sqlite'),redis:!!process.env.REDIS_URL}); } catch(e) { return json(res,503,{ok:false,db:false,driver:(process.env.DB_DRIVER||'sqlite')}); }
   }
   if (pathname === '/api/live' && method === 'GET') {
     return json(res,200,{ok:true,live:true});
