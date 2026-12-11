@@ -165,13 +165,14 @@ async function loadStudentView(view){
   if(view==='fees'){
     const {invoices,payments} = await api('/api/student/fees');
     setMain(`<div class="panel-card"><h2>Fee Invoices</h2>
-      <table><tr><th>Term</th><th>Due</th><th>Paid</th><th>Balance</th><th>Status</th><th>Due Date</th></tr>
-      ${invoices.map(i=>`<tr><td>${esc(i.term)}</td><td>₹${n(i.amount_due)}</td><td>₹${n(i.amount_paid)}</td><td>₹${n(i.amount_due-i.amount_paid)}</td><td><span class="pill ${esc(i.status)}">${esc(i.status)}</span></td><td>${esc(i.due_date||'-')}</td></tr>`).join('') || '<tr><td colspan="6">No invoices.</td></tr>'}
+      <div id="payMsg" class="notice"></div>
+      <table><tr><th>Term</th><th>Due</th><th>Paid</th><th>Balance</th><th>Status</th><th>Due Date</th><th>Action</th></tr>
+      ${invoices.map(i=>{ const bal=(Number(i.amount_due||0)-Number(i.amount_paid||0)); return `<tr><td>${esc(i.term)}</td><td>Rs ${n(i.amount_due)}</td><td>Rs ${n(i.amount_paid)}</td><td>Rs ${n(bal)}</td><td><span class="pill ${esc(i.status)}">${esc(i.status)}</span></td><td>${esc(i.due_date||'-')}</td><td>${bal>0?`<button class="btn btn-small" onclick="payInvoice(${i.id})">Pay Now</button>`:'<span class="tag">Paid</span>'}</td></tr>`; }).join('') || '<tr><td colspan="7">No invoices.</td></tr>'}
       </table></div>
-      <div class="panel-card"><h3>Payment History</h3>
+      <div class="panel-card"><h3>Payment History / Receipts</h3>
       <table><tr><th>Term</th><th>Amount</th><th>Method</th><th>Txn Ref</th><th>Paid At</th></tr>
-      ${payments.map(p=>`<tr><td>${esc(p.term)}</td><td>₹${n(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.txn_ref)}</td><td>${fmtDate(p.paid_at)}</td></tr>`).join('') || '<tr><td colspan="5">No payments.</td></tr>'}
-      </table><p class="small" style="margin-top:10px">Note: Demo uses safe local payment recording (no real gateway).</p></div>`);
+      ${payments.map(p=>`<tr><td>${esc(p.term)}</td><td>Rs ${n(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.txn_ref)}</td><td>${fmtDate(p.paid_at)}</td></tr>`).join('') || '<tr><td colspan="5">No payments.</td></tr>'}
+      </table><p class="small" style="margin-top:10px">Payment gateway: mock/demo mode active. Real gateway plugs in via adapter when credentials are configured.</p></div>`);
   }
   if(view==='receipts'){
     const {receipts} = await api('/api/student/receipts');
@@ -532,3 +533,4 @@ async function createHr(){ try{ await api('/api/admin/hr',{method:'POST',body:JS
 async function createInv(){ try{ await api('/api/admin/inventory',{method:'POST',body:JSON.stringify({name:val('inv_name'),category:val('inv_cat'),qty:Number(val('inv_qty')||0),location:val('inv_loc')})}); showMsg('invMsg','Item added.','ok'); loadView('inventory'); }catch(e){ showMsg('invMsg',e.message,'err'); } }
 async function createResearch(){ try{ await api('/api/admin/research',{method:'POST',body:JSON.stringify({title:val('res_title'),pi_name:val('res_pi'),funding_agency:val('res_fund')})}); showMsg('resMsg','Project added.','ok'); loadView('research'); }catch(e){ showMsg('resMsg',e.message,'err'); } }
 async function createAlumni(){ try{ await api('/api/admin/alumni',{method:'POST',body:JSON.stringify({name:val('al_name'),batch_year:Number(val('al_batch')||0)||null,program:val('al_prog'),email:val('al_email'),current_org:val('al_org')})}); showMsg('alMsg','Alumni added.','ok'); loadView('alumni'); }catch(e){ showMsg('alMsg',e.message,'err'); } }
+async function payInvoice(invoiceId){ try{ const r = await api("/api/student/payments/initiate",{method:"POST",body:JSON.stringify({invoice_id:invoiceId,method:"mock-gateway"})}); showMsg("payMsg",`Payment successful. Txn: ${r.txn_ref} Amount: Rs ${n(r.amount)}`,"ok"); loadView("fees"); }catch(e){ showMsg("payMsg",e.message,"err"); } }

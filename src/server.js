@@ -453,6 +453,28 @@ async function handleApi(req, res, pathname) {
     const payments = db.prepare(`SELECT p.*, i.term FROM payments p JOIN fee_invoices i ON i.id=p.invoice_id WHERE i.student_id=? ORDER BY p.paid_at DESC`).all(stu.id);
     return json(res, 200, { invoices, payments });
   }
+  if (pathname === '/api/student/payments/initiate' && method === 'POST') {
+    const user = requireAuth(req, res, ['STUDENT']); if (!user) return;
+    const stu = db.prepare('SELECT id,campus_id FROM students WHERE user_id=?').get(user.id);
+    if(!stu) return json(res,404,{error:'Student profile not found'});
+    const { invoice_id, method } = await readBody(req);
+    const inv = db.prepare('SELECT * FROM fee_invoices WHERE id=? AND student_id=?').get(asInt(invoice_id), stu.id);
+    if(!inv) return json(res,404,{error:'Invoice not found'});
+    const due = Number(inv.amount_due||0) - Number(inv.amount_paid||0);
+    if (due <= 0) return json(res,400,{error:'Invoice already paid'});
+    // mock gateway order + immediate confirmation (safe demo; real gateway via adapter/webhook in prod)
+    const txn = 'TXN-' + Date.now() + '-' + Math.random().toString(36).slice(2,8).toUpperCase();
+    const payMethod = safeStr(method || 'mock-gateway', 40);
+    try {
+      const info = db.prepare('INSERT INTO payments(invoice_id,amount,method,txn_ref,status,paid_at) VALUES(?,?,?,?,?,datetime(\'now\'))').run(inv.id, due, payMethod, txn, 'success');
+      db.prepare('UPDATE fee_invoices SET amount_paid = amount_paid + ?, status = CASE WHEN amount_paid + ? >= amount_due THEN \'paid\' ELSE \'partial\' END WHERE id=?').run(due, due, inv.id);
+      audit(user.id,'PAYMENT','fee_invoice',inv.id,txn);
+      return json(res,201,{ok:true,payment_id:info.lastInsertRowid,txn_ref:txn,amount:due,status:'success',receipt:{invoice_no:inv.invoice_no,amount:due,txn_ref:txn}});
+    } catch(e) {
+      if (String(e.message||'').includes('UNIQUE')) return json(res,409,{error:'Duplicate transaction'});
+      return json(res,500,{error:'Payment failed'});
+    }
+  }
   if (pathname === '/api/student/grievances' && method === 'GET') {
     const user = requireAuth(req, res, ['STUDENT']); if (!user) return;
     const rows = db.prepare('SELECT * FROM grievances WHERE user_id=? ORDER BY created_at DESC').all(user.id);
