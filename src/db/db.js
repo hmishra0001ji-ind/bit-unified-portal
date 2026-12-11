@@ -141,6 +141,32 @@ function migrateDb(db) {
     CREATE TABLE IF NOT EXISTS alumni (
       id INTEGER PRIMARY KEY AUTOINCREMENT, campus_id INTEGER REFERENCES campuses(id), student_id INTEGER REFERENCES students(id), name TEXT NOT NULL, batch_year INTEGER, program TEXT, email TEXT, current_org TEXT, status TEXT DEFAULT 'active', created_at TEXT DEFAULT (datetime('now'))
     );
+    -- Universal org model (data-driven)
+    CREATE TABLE IF NOT EXISTS organizations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT NOT NULL, type TEXT DEFAULT 'university', active INTEGER DEFAULT 1);
+    CREATE TABLE IF NOT EXISTS org_groups (id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id INTEGER REFERENCES organizations(id), name TEXT NOT NULL, active INTEGER DEFAULT 1);
+    CREATE TABLE IF NOT EXISTS business_units (id INTEGER PRIMARY KEY AUTOINCREMENT, organization_id INTEGER REFERENCES organizations(id), name TEXT NOT NULL, active INTEGER DEFAULT 1);
+    CREATE TABLE IF NOT EXISTS divisions (id INTEGER PRIMARY KEY AUTOINCREMENT, campus_id INTEGER REFERENCES campuses(id), name TEXT NOT NULL, active INTEGER DEFAULT 1);
+    CREATE TABLE IF NOT EXISTS teams (id INTEGER PRIMARY KEY AUTOINCREMENT, division_id INTEGER REFERENCES divisions(id), name TEXT NOT NULL, active INTEGER DEFAULT 1);
+    -- Workflow engine (configurable)
+    CREATE TABLE IF NOT EXISTS workflows (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT NOT NULL, entity_type TEXT, active INTEGER DEFAULT 1);
+    CREATE TABLE IF NOT EXISTS workflow_steps (id INTEGER PRIMARY KEY AUTOINCREMENT, workflow_id INTEGER REFERENCES workflows(id), step_order INTEGER, name TEXT, role_name TEXT, active INTEGER DEFAULT 1);
+    CREATE TABLE IF NOT EXISTS workflow_states (id INTEGER PRIMARY KEY AUTOINCREMENT, workflow_id INTEGER REFERENCES workflows(id), code TEXT, name TEXT);
+    CREATE TABLE IF NOT EXISTS workflow_actions (id INTEGER PRIMARY KEY AUTOINCREMENT, workflow_id INTEGER REFERENCES workflows(id), name TEXT, from_state TEXT, to_state TEXT);
+    CREATE TABLE IF NOT EXISTS workflow_approvals (id INTEGER PRIMARY KEY AUTOINCREMENT, workflow_id INTEGER REFERENCES workflows(id), entity_type TEXT, entity_id INTEGER, step_order INTEGER, status TEXT DEFAULT 'pending', actor_user_id INTEGER, note TEXT, created_at TEXT DEFAULT (datetime('now')));
+    -- Form engine
+    CREATE TABLE IF NOT EXISTS forms (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT NOT NULL, entity_type TEXT, active INTEGER DEFAULT 1);
+    CREATE TABLE IF NOT EXISTS form_fields (id INTEGER PRIMARY KEY AUTOINCREMENT, form_id INTEGER REFERENCES forms(id), field_key TEXT, label TEXT, field_type TEXT, required INTEGER DEFAULT 0, config_json TEXT);
+    CREATE TABLE IF NOT EXISTS form_submissions (id INTEGER PRIMARY KEY AUTOINCREMENT, form_id INTEGER REFERENCES forms(id), entity_id INTEGER, submitted_by INTEGER, data_json TEXT, created_at TEXT DEFAULT (datetime('now')));
+    -- Report engine
+    CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT NOT NULL, dataset TEXT, config_json TEXT, active INTEGER DEFAULT 1);
+    CREATE TABLE IF NOT EXISTS report_widgets (id INTEGER PRIMARY KEY AUTOINCREMENT, report_id INTEGER REFERENCES reports(id), name TEXT, widget_type TEXT, config_json TEXT);
+    -- seed default config records (data-driven foundation)
+    INSERT OR IGNORE INTO organizations(id,code,name,type,active) VALUES (1,'BIT','Birla Institute of Technology','university',1);
+    INSERT OR IGNORE INTO workflows(id,code,name,entity_type,active) VALUES (1,'admission_approval','Admission Approval','admission_application',1);
+    INSERT OR IGNORE INTO workflow_steps(id,workflow_id,step_order,name,role_name,active) VALUES (1,1,1,'Review','ADMISSION_ADMIN',1),(2,1,2,'Approve','ADMIN',1);
+    INSERT OR IGNORE INTO forms(id,code,name,entity_type,active) VALUES (1,'admission_form','Admission Form','admission_application',1);
+    INSERT OR IGNORE INTO reports(id,code,name,dataset,config_json,active) VALUES (1,'admissions_summary','Admissions Summary','admission_applications','{}',1);
+
     CREATE TABLE IF NOT EXISTS password_resets (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

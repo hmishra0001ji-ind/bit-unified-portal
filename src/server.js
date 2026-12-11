@@ -1337,6 +1337,60 @@ async function handleApi(req, res, pathname) {
     } catch(e) { return json(res,400,{error:'Already enrolled or invalid'}); }
   }
 
+  // --- NextGen config engines (data-driven, admin protected) ---
+  if (pathname === '/api/admin/org-model' && method === 'GET') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN']); if(!user) return;
+    return json(res,200,{
+      organizations: db.prepare('SELECT * FROM organizations ORDER BY id DESC').all(),
+      groups: db.prepare('SELECT * FROM org_groups ORDER BY id DESC').all(),
+      business_units: db.prepare('SELECT * FROM business_units ORDER BY id DESC').all(),
+      divisions: db.prepare('SELECT * FROM divisions ORDER BY id DESC').all(),
+      teams: db.prepare('SELECT * FROM teams ORDER BY id DESC').all(),
+    });
+  }
+  if (pathname === '/api/admin/org-model/organization' && method === 'POST') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN']); if(!user) return;
+    const b=await readBody(req); const info=db.prepare('INSERT INTO organizations(code,name,type,active) VALUES(?,?,?,1)').run(safeStr(b.code,40),safeStr(b.name,120),safeStr(b.type||'university',40));
+    audit(user.id,'CREATE','organization',info.lastInsertRowid,null); return json(res,201,{ok:true,id:info.lastInsertRowid});
+  }
+  if (pathname === '/api/admin/workflows' && method === 'GET') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
+    return json(res,200,{workflows: db.prepare('SELECT * FROM workflows ORDER BY id DESC').all(), steps: db.prepare('SELECT * FROM workflow_steps ORDER BY workflow_id, step_order').all()});
+  }
+  if (pathname === '/api/admin/workflows' && method === 'POST') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN']); if(!user) return;
+    const b=await readBody(req); const info=db.prepare('INSERT INTO workflows(code,name,entity_type,active) VALUES(?,?,?,1)').run(safeStr(b.code,60),safeStr(b.name,120),safeStr(b.entity_type,60));
+    audit(user.id,'CREATE','workflow',info.lastInsertRowid,null); return json(res,201,{ok:true,id:info.lastInsertRowid});
+  }
+  if (pathname === '/api/admin/workflows/steps' && method === 'POST') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN']); if(!user) return;
+    const b=await readBody(req); const info=db.prepare('INSERT INTO workflow_steps(workflow_id,step_order,name,role_name,active) VALUES(?,?,?,?,1)').run(asInt(b.workflow_id),asInt(b.step_order,1),safeStr(b.name,120),safeStr(b.role_name,60));
+    audit(user.id,'CREATE','workflow_step',info.lastInsertRowid,null); return json(res,201,{ok:true,id:info.lastInsertRowid});
+  }
+  if (pathname === '/api/admin/forms' && method === 'GET') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
+    return json(res,200,{forms: db.prepare('SELECT * FROM forms ORDER BY id DESC').all(), fields: db.prepare('SELECT * FROM form_fields ORDER BY form_id,id').all()});
+  }
+  if (pathname === '/api/admin/forms' && method === 'POST') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN']); if(!user) return;
+    const b=await readBody(req); const info=db.prepare('INSERT INTO forms(code,name,entity_type,active) VALUES(?,?,?,1)').run(safeStr(b.code,60),safeStr(b.name,120),safeStr(b.entity_type,60));
+    audit(user.id,'CREATE','form',info.lastInsertRowid,null); return json(res,201,{ok:true,id:info.lastInsertRowid});
+  }
+  if (pathname === '/api/admin/forms/fields' && method === 'POST') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN']); if(!user) return;
+    const b=await readBody(req); const info=db.prepare('INSERT INTO form_fields(form_id,field_key,label,field_type,required,config_json) VALUES(?,?,?,?,?,?)').run(asInt(b.form_id),safeStr(b.field_key,60),safeStr(b.label,120),safeStr(b.field_type||'text',40),b.required?1:0,safeStr(b.config_json||'{}',2000));
+    audit(user.id,'CREATE','form_field',info.lastInsertRowid,null); return json(res,201,{ok:true,id:info.lastInsertRowid});
+  }
+  if (pathname === '/api/admin/reports' && method === 'GET') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
+    return json(res,200,{reports: db.prepare('SELECT * FROM reports ORDER BY id DESC').all(), widgets: db.prepare('SELECT * FROM report_widgets ORDER BY report_id,id').all()});
+  }
+  if (pathname === '/api/admin/reports' && method === 'POST') {
+    const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN']); if(!user) return;
+    const b=await readBody(req); const info=db.prepare('INSERT INTO reports(code,name,dataset,config_json,active) VALUES(?,?,?,?,1)').run(safeStr(b.code,60),safeStr(b.name,120),safeStr(b.dataset,120),safeStr(b.config_json||'{}',2000));
+    audit(user.id,'CREATE','report',info.lastInsertRowid,null); return json(res,201,{ok:true,id:info.lastInsertRowid});
+  }
+
   // --- Blueprint domains (HR/Inventory/Research/Alumni) - minimal protected CRUD ---
   if (pathname === '/api/admin/hr' && method === 'GET') {
     const user=requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN']); if(!user) return;
