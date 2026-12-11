@@ -1,0 +1,20 @@
+﻿openapi: 3.0.3
+info:
+  title: BIT Unified Portal API
+  version: 0.1.0
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/health:
+    get: { summary: Health check, responses: { "200": { description: OK } } }
+  /api/ready:
+    get: { summary: Readiness check, responses: { "200": { description: Ready } } }
+  /api/auth/login:
+    post: { summary: Login, responses: { "200": { description: Logged in } } }
+  /api/public/notices:
+    get: { summary: List public notices, responses: { "200": { description: OK } } }
+  /api/student/dashboard:
+    get: { summary: Student dashboard, responses: { "200": { description: OK }, "401": { description: Unauthorized } } }
+  /api/admin/summary:
+    get: { summary: Admin summary, responses: { "200": { description: OK }, "403": { description: Forbidden } } }
+# NOTE: Expand to full endpoint coverage.
