@@ -220,8 +220,10 @@ async function handleApi(req, res, pathname) {
   const ip = req.socket.remoteAddress || 'unknown';
   const requestId = crypto.randomUUID();
   res.setHeader('X-Request-Id', requestId);
+  const started = Date.now();
   const rlMax = Number(process.env.RATE_LIMIT_MAX || 240);
   const rl = rateLimit(`api:${ip}`, rlMax, 60*1000);
+  console.log(JSON.stringify({level:'info',msg:'api_request',requestId,method,pathname,ip}));
   if (!rl.ok) return json(res, 429, { error: 'Too many requests. Try again later.', retryAfterSec: rl.retryAfterSec, requestId });
 
   if (pathname === '/api/health' && method === 'GET') {
@@ -242,24 +244,31 @@ async function handleApi(req, res, pathname) {
     return json(res,200,{ok:true,uptime_sec:Math.floor(process.uptime()),users,sessions,audits,env:process.env.NODE_ENV||'development'});
   }
 
-  // Central deny-by-default gate for protected namespaces
+  // Central deny-by-default gate for API
   const isPublicApi = (
     pathname === '/api/health' || pathname === '/api/ready' || pathname === '/api/live' ||
-    (pathname === '/api/metrics') || pathname === '/api/auth/login' || pathname === '/api/ai/chat' ||
-    pathname.startsWith('/api/public/') || pathname === '/api/placements/drives'
+    pathname === '/api/metrics' || pathname === '/api/auth/login' || pathname === '/api/ai/chat' ||
+    pathname.startsWith('/api/public/') || pathname === '/api/placements/drives' ||
+    pathname === '/api/auth/password-reset/request' || pathname === '/api/auth/password-reset/confirm'
   );
   const isAdminApi = pathname.startsWith('/api/admin');
   const isStudentApi = pathname.startsWith('/api/student');
   const isFacultyApi = pathname.startsWith('/api/faculty');
-  const isProtectedApi = isAdminApi || isStudentApi || isFacultyApi || pathname.startsWith('/api/auth/logout') || pathname.startsWith('/api/auth/me') || pathname.startsWith('/api/auth/change-password') || pathname.startsWith('/api/placements/apply');
-  if (!isPublicApi && isProtectedApi) {
+  if (pathname.startsWith('/api/') && !isPublicApi) {
     const gateUser = getAuth(req);
     if (!gateUser) return json(res,401,{error:'Authentication required', requestId});
     if (isAdminApi && !['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ACADEMIC_ADMIN','EXAM_ADMIN','ADMISSION_ADMIN','ACCOUNTS_ADMIN','DEPT_ADMIN'].includes(gateUser.role)) return json(res,403,{error:'Forbidden',requestId});
     if (isStudentApi && !['STUDENT','ADMIN','SUPER_ADMIN'].includes(gateUser.role)) return json(res,403,{error:'Forbidden',requestId});
     if (isFacultyApi && !['FACULTY','ADMIN','SUPER_ADMIN','DEPT_ADMIN'].includes(gateUser.role)) return json(res,403,{error:'Forbidden',requestId});
+    // other /api/* endpoints (finance/exams/placements/apply/etc.) require auth (handled above) and route-level checks below
   }
   // AUTH
+  if (pathname === '/api/auth/sessions/revoke-all' && method === 'POST') {
+    const user = requireAuth(req,res); if(!user) return;
+    db.prepare("UPDATE sessions SET revoked_at=datetime('now') WHERE user_id=? AND revoked_at IS NULL").run(user.id);
+    audit(user.id,'REVOKE_ALL_SESSIONS','user',user.id,null);
+    return json(res,200,{ok:true});
+  }
   if (pathname === '/api/auth/login' && method === 'POST') {
     const ip = req.socket.remoteAddress || 'unknown';
     const rl = rateLimit(`login:${ip}`, 20, 15*60*1000);
