@@ -17,6 +17,10 @@ initDb();
 
 // --- Rate limit (in-memory) ---
 const loginAttempts = new Map();
+const loginFailures = new Map(); // key -> {count, until}
+function loginLocked(key){ const v=loginFailures.get(key); if(!v) return null; if(v.until && v.until>Date.now()) return Math.ceil((v.until-Date.now())/1000); if(v.until && v.until<=Date.now()) loginFailures.delete(key); return null; }
+function recordLoginFail(key){ const v=loginFailures.get(key)||{count:0,until:0}; v.count++; if(v.count>=8){ v.until=Date.now()+15*60*1000; v.count=0; } loginFailures.set(key,v); }
+function clearLoginFail(key){ loginFailures.delete(key); }
 function rateLimit(key, limit=10, windowMs=15*60*1000) {
   const now = Date.now();
   const e = loginAttempts.get(key);
@@ -216,7 +220,8 @@ async function handleApi(req, res, pathname) {
   const ip = req.socket.remoteAddress || 'unknown';
   const requestId = crypto.randomUUID();
   res.setHeader('X-Request-Id', requestId);
-  const rl = rateLimit(`api:${ip}`, 240, 60*1000);
+  const rlMax = Number(process.env.RATE_LIMIT_MAX || 240);
+  const rl = rateLimit(`api:${ip}`, rlMax, 60*1000);
   if (!rl.ok) return json(res, 429, { error: 'Too many requests. Try again later.', retryAfterSec: rl.retryAfterSec, requestId });
 
   if (pathname === '/api/health' && method === 'GET') {
@@ -237,6 +242,23 @@ async function handleApi(req, res, pathname) {
     return json(res,200,{ok:true,uptime_sec:Math.floor(process.uptime()),users,sessions,audits,env:process.env.NODE_ENV||'development'});
   }
 
+  // Central deny-by-default gate for protected namespaces
+  const isPublicApi = (
+    pathname === '/api/health' || pathname === '/api/ready' || pathname === '/api/live' ||
+    (pathname === '/api/metrics') || pathname === '/api/auth/login' || pathname === '/api/ai/chat' ||
+    pathname.startsWith('/api/public/') || pathname === '/api/placements/drives'
+  );
+  const isAdminApi = pathname.startsWith('/api/admin');
+  const isStudentApi = pathname.startsWith('/api/student');
+  const isFacultyApi = pathname.startsWith('/api/faculty');
+  const isProtectedApi = isAdminApi || isStudentApi || isFacultyApi || pathname.startsWith('/api/auth/logout') || pathname.startsWith('/api/auth/me') || pathname.startsWith('/api/auth/change-password') || pathname.startsWith('/api/placements/apply');
+  if (!isPublicApi && isProtectedApi) {
+    const gateUser = getAuth(req);
+    if (!gateUser) return json(res,401,{error:'Authentication required', requestId});
+    if (isAdminApi && !['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ACADEMIC_ADMIN','EXAM_ADMIN','ADMISSION_ADMIN','ACCOUNTS_ADMIN','DEPT_ADMIN'].includes(gateUser.role)) return json(res,403,{error:'Forbidden',requestId});
+    if (isStudentApi && !['STUDENT','ADMIN','SUPER_ADMIN'].includes(gateUser.role)) return json(res,403,{error:'Forbidden',requestId});
+    if (isFacultyApi && !['FACULTY','ADMIN','SUPER_ADMIN','DEPT_ADMIN'].includes(gateUser.role)) return json(res,403,{error:'Forbidden',requestId});
+  }
   // AUTH
   if (pathname === '/api/auth/login' && method === 'POST') {
     const ip = req.socket.remoteAddress || 'unknown';
@@ -244,11 +266,17 @@ async function handleApi(req, res, pathname) {
     if (!rl.ok) return json(res, 429, { error: 'Too many login attempts. Try again later.', retryAfterSec: rl.retryAfterSec });
     const { email, password } = await readBody(req);
     if (!email || !password) return json(res, 400, { error: 'Email and password required' });
-    const user = db.prepare(`SELECT u.*, r.name as role FROM users u JOIN roles r ON r.id=u.role_id WHERE email=?`).get(String(email).toLowerCase().trim());
+    const emailNorm = String(email).toLowerCase().trim();
+    const lockKey = `login:${ip}:${emailNorm}`;
+    const locked = loginLocked(lockKey);
+    if (locked) return json(res, 429, { error: 'Account temporarily locked. Try later.', retryAfterSec: locked });
+    const user = db.prepare(`SELECT u.*, r.name as role FROM users u JOIN roles r ON r.id=u.role_id WHERE email=?`).get(emailNorm);
     if (!user || !verifyPassword(String(password), user.password_hash)) {
-      audit(user?.id, 'LOGIN_FAIL', 'user', email, 'Invalid credentials');
+      recordLoginFail(lockKey);
+      audit(user?.id, 'LOGIN_FAIL', 'user', emailNorm, 'Invalid credentials');
       return json(res, 401, { error: 'Invalid credentials' });
     }
+    clearLoginFail(lockKey);
     if (user.status !== 'active') return json(res, 403, { error: 'Account inactive' });
     const sess = createSession(user.id);
     const sidVal = String(sess.sid || sess.id || '');
@@ -265,6 +293,47 @@ async function handleApi(req, res, pathname) {
     res.writeHead(200, { 'Content-Type':'application/json; charset=utf-8', 'X-Content-Type-Options':'nosniff', 'Set-Cookie': cookies });
     res.end(JSON.stringify({ ok: true, user: { id:user.id, email:user.email, full_name:user.full_name, role:user.role, campus_id:user.campus_id||null }, csrfToken: csrfVal || 'legacy' }));
     return;
+  }
+  if (pathname === '/api/auth/change-password' && method === 'POST') {
+    const user = requireAuth(req, res); if (!user) return;
+    const { current_password, new_password } = await readBody(req);
+    if (!current_password || !new_password) return json(res,400,{error:'current_password and new_password required'});
+    if (String(new_password).length < 8) return json(res,400,{error:'Password must be at least 8 characters'});
+    const row = db.prepare('SELECT password_hash FROM users WHERE id=?').get(user.id);
+    if (!row || !verifyPassword(String(current_password), row.password_hash)) return json(res,400,{error:'Current password incorrect'});
+    db.prepare('UPDATE users SET password_hash=?, must_reset_password=0 WHERE id=?').run(hashPassword(String(new_password)), user.id);
+    audit(user.id,'CHANGE_PASSWORD','user',user.id,null);
+    return json(res,200,{ok:true});
+  }
+  // Password reset (mock/dev framework - no email provider required)
+  if (pathname === '/api/auth/password-reset/request' && method === 'POST') {
+    const { email } = await readBody(req);
+    const emailNorm = String(email||'').toLowerCase().trim();
+    const user = emailNorm ? db.prepare('SELECT id,email FROM users WHERE email=?').get(emailNorm) : null;
+    if (user) {
+      const token = crypto.randomBytes(24).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      db.prepare("CREATE TABLE IF NOT EXISTS password_resets (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, token_hash TEXT, expires_at TEXT, used_at TEXT, created_at TEXT DEFAULT (datetime('now')))").run();
+      db.prepare('INSERT INTO password_resets(user_id,token_hash,expires_at) VALUES(?,?,?)').run(user.id, tokenHash, new Date(Date.now()+30*60*1000).toISOString());
+      audit(user.id,'PASSWORD_RESET_REQUEST','user',user.id,null);
+      // In production, send token via email provider. Here we return ok (and token only in dev).
+      return json(res,200,{ok:true, message:'If the account exists, a reset token was created.', dev_token: (process.env.NODE_ENV==='production'?undefined:token)});
+    }
+    return json(res,200,{ok:true, message:'If the account exists, a reset token was created.'});
+  }
+  if (pathname === '/api/auth/password-reset/confirm' && method === 'POST') {
+    const { email, token, new_password } = await readBody(req);
+    if(!email||!token||!new_password) return json(res,400,{error:'email, token, new_password required'});
+    if (String(new_password).length < 8) return json(res,400,{error:'Password must be at least 8 characters'});
+    db.prepare("CREATE TABLE IF NOT EXISTS password_resets (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, token_hash TEXT, expires_at TEXT, used_at TEXT, created_at TEXT DEFAULT (datetime('now')))").run();
+    const tokenHash = crypto.createHash('sha256').update(String(token)).digest('hex');
+    const row = db.prepare(`SELECT pr.*, u.email FROM password_resets pr JOIN users u ON u.id=pr.user_id WHERE u.email=? AND pr.token_hash=? AND pr.used_at IS NULL ORDER BY pr.id DESC LIMIT 1`).get(String(email).toLowerCase().trim(), tokenHash);
+    if (!row) return json(res,400,{error:'Invalid or expired token'});
+    if (new Date(row.expires_at).getTime() < Date.now()) return json(res,400,{error:'Invalid or expired token'});
+    db.prepare('UPDATE users SET password_hash=?, must_reset_password=0 WHERE id=?').run(hashPassword(String(new_password)), row.user_id);
+    db.prepare("UPDATE password_resets SET used_at=datetime('now') WHERE id=?").run(row.id);
+    audit(row.user_id,'PASSWORD_RESET_CONFIRM','user',row.user_id,null);
+    return json(res,200,{ok:true});
   }
   if (pathname === '/api/auth/logout' && method === 'POST') {
     const user = getAuth(req);
@@ -1257,6 +1326,51 @@ async function handleApi(req, res, pathname) {
       audit(user.id,'REGISTER','enrollment',info.lastInsertRowid,`offering=${off.id}`);
       return json(res,201,{ok:true,id:info.lastInsertRowid});
     } catch(e) { return json(res,400,{error:'Already enrolled or invalid'}); }
+  }
+
+  // --- Profile / receipts / reports (portal completion) ---
+  if (pathname === '/api/student/profile' && method === 'GET') {
+    const user = requireAuth(req,res,['STUDENT']); if(!user) return;
+    const row = db.prepare(`SELECT s.*, p.name as program_name, d.name as department_name FROM students s LEFT JOIN programs p ON p.id=s.program_id LEFT JOIN departments d ON d.id=s.department_id WHERE s.user_id=?`).get(user.id);
+    return json(res,200,{profile: row||null, user});
+  }
+  if (pathname === '/api/student/profile' && method === 'PUT') {
+    const user = requireAuth(req,res,['STUDENT']); if(!user) return;
+    const body = await readBody(req);
+    const phone = safeStr(body.phone, 30);
+    const addr = safeStr(body.address, 300);
+    db.prepare(`UPDATE students SET address=COALESCE(?,address) WHERE user_id=?`).run(addr||null, user.id);
+    db.prepare(`UPDATE users SET updated_at=datetime('now') WHERE id=?`).run(user.id);
+    audit(user.id,'UPDATE_PROFILE','student',user.id,null);
+    return json(res,200,{ok:true});
+  }
+  if (pathname === '/api/student/receipts' && method === 'GET') {
+    const user = requireAuth(req,res,['STUDENT']); if(!user) return;
+    const stu = db.prepare('SELECT * FROM students WHERE user_id=?').get(user.id);
+    if(!stu) return json(res,404,{error:'Student profile not found'});
+    const rows = db.prepare(`SELECT p.*, i.invoice_no, i.total_amount as invoice_total, i.status as invoice_status
+      FROM payments p JOIN fee_invoices i ON i.id=p.invoice_id WHERE i.student_id=? ORDER BY p.paid_at DESC`).all(stu.id);
+    return json(res,200,{receipts: rows});
+  }
+  if (pathname === '/api/admin/reports/summary' && method === 'GET') {
+    const user = requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ACCOUNTS_ADMIN','EXAM_ADMIN','ADMISSION_ADMIN','ACADEMIC_ADMIN']); if(!user) return;
+    const campusId = getCampusFilter(req, user);
+    if (campusId && !userHasCampusAccess(user,campusId)) return json(res,403,{error:'Forbidden: campus scope'});
+    const w = campusId ? 'WHERE campus_id=?' : '';
+    const p = campusId ? [campusId] : [];
+    const students = db.prepare(`SELECT COUNT(*) c FROM students ${w}`).get(...p).c;
+    const invoices = db.prepare(`SELECT COUNT(*) c FROM fee_invoices ${w}`).get(...p).c;
+    const paid = db.prepare(`SELECT COALESCE(SUM(p.amount),0) s FROM payments p JOIN fee_invoices i ON i.id=p.invoice_id ${campusId?'WHERE i.campus_id=?':''}`).get(...p).s;
+    const openGrievances = db.prepare(`SELECT COUNT(*) c FROM grievances ${campusId?'WHERE campus_id=? AND status!="closed"':'WHERE status!="closed"'}`).get(...p).c;
+    const applications = db.prepare(`SELECT COUNT(*) c FROM admission_applications ${w}`).get(...p).c;
+    return json(res,200,{summary:{students,invoices,paid,openGrievances,applications,campusId:campusId||null}});
+  }
+  if (pathname === '/api/admin/exam-marks' && method === 'GET') {
+    const user = requireAuth(req,res,['ADMIN','SUPER_ADMIN','FACULTY','EXAM_ADMIN','ACADEMIC_ADMIN']); if(!user) return;
+    const offeringId = asInt(parseUrl(req).query.offering_id,null);
+    if(!offeringId) return json(res,400,{error:'offering_id required'});
+    const rows = db.prepare(`SELECT a.*, e.student_id, s.roll_no, u.full_name FROM assessments a JOIN enrollments e ON e.id=a.enrollment_id JOIN students s ON s.id=e.student_id JOIN users u ON u.id=s.user_id WHERE e.offering_id=? ORDER BY a.id DESC LIMIT 500`).all(offeringId);
+    return json(res,200,{marks:rows});
   }
 
   return json(res, 404, { error: 'Not found' });

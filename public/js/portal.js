@@ -33,9 +33,9 @@ function renderApp(){
   document.getElementById('whoRole').textContent = currentUser.role;
   document.getElementById('whoEmail').textContent = currentUser.email;
   const navs = {
-    STUDENT: [['dashboard','Dashboard'],['profile','My Profile'],['enrollments','Enrollments'],['registration','Course Registration'],['attendance','Attendance'],['results','Results'],['fees','Fees'],['requests','Requests'],['exams','Exam Forms'],['grievances','Grievances'],['placements','Placements'],['assistant','BIT Assist (AI)']],
-    FACULTY: [['dashboard','Dashboard'],['offerings','My Offerings'],['markAttendance','Mark Attendance'],['addAssessment','Add Assessment'],['assistant','BIT Assist (AI)']],
-    ADMIN: [['dashboard','Dashboard'],['users','Users'],['masters','Masters/Import'],['academicsOps','Academics Ops'],['admissionsOps','Admissions/Exams'],['grievances','Grievance Queue'],['postNotice','Post Notice'],['payments','Payments'],['assistant','BIT Assist (AI)']],
+    STUDENT: [['dashboard','Dashboard'],['profile','My Profile'],['enrollments','Enrollments'],['registration','Course Registration'],['attendance','Attendance'],['results','Results'],['fees','Fees'],['receipts','Receipts'],['requests','Requests'],['exams','Exam Forms'],['grievances','Grievances'],['placements','Placements'],['password','Password'],['assistant','BIT Assist (AI)']],
+    FACULTY: [['dashboard','Dashboard'],['offerings','My Offerings'],['markAttendance','Mark Attendance'],['addAssessment','Add Assessment'],['password','Password'],['assistant','BIT Assist (AI)']],
+    ADMIN: [['dashboard','Dashboard'],['users','Users'],['masters','Masters/Import'],['academicsOps','Academics Ops'],['admissionsOps','Admissions/Exams'],['grievances','Grievance Queue'],['postNotice','Post Notice'],['payments','Payments'],['reports','Reports'],['password','Password'],['assistant','BIT Assist (AI)']],
   };
   const roleKey = ['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ADMISSION_ADMIN','EXAM_ADMIN','ACCOUNTS_ADMIN'].includes(currentUser.role) ? 'ADMIN' : currentUser.role;
   const items = navs[roleKey] || [['dashboard','Dashboard']];
@@ -60,12 +60,27 @@ async function logout(){
 async function loadView(view){
   setActive(view);
   try{
+    if(view==='password'){
+      return setMain(`<div class="panel-card"><h2>Change Password</h2>
+        <form class="form-grid" onsubmit="event.preventDefault();changePassword()">
+          <label>Current password<input id="cp_current" type="password" required></label>
+          <label>New password<input id="cp_new" type="password" required minlength="8"></label>
+          <div class="full form-actions"><button class="btn btn-primary" type="submit">Update Password</button></div>
+        </form><div id="cpMsg" class="notice"></div></div>`);
+    }
     if(currentUser.role==='STUDENT') return await loadStudentView(view);
     if(currentUser.role==='FACULTY') return await loadFacultyView(view);
     if(['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ADMISSION_ADMIN','EXAM_ADMIN','ACCOUNTS_ADMIN'].includes(currentUser.role)) return await loadAdminView(view);
   }catch(e){
     setMain(`<div class="panel-card"><h2>Error</h2><div class="msg err">${esc(e.message)}</div></div>`);
   }
+}
+async function changePassword(){
+  try{
+    await api('/api/auth/change-password',{method:'POST',body:JSON.stringify({current_password:document.getElementById('cp_current').value,new_password:document.getElementById('cp_new').value})});
+    showMsg('cpMsg','Password updated.','ok');
+    document.getElementById('cp_current').value=''; document.getElementById('cp_new').value='';
+  }catch(e){ showMsg('cpMsg', e.message, 'err'); }
 }
 
 // ---------- STUDENT ----------
@@ -156,6 +171,14 @@ async function loadStudentView(view){
       <table><tr><th>Term</th><th>Amount</th><th>Method</th><th>Txn Ref</th><th>Paid At</th></tr>
       ${payments.map(p=>`<tr><td>${esc(p.term)}</td><td>₹${n(p.amount)}</td><td>${esc(p.method)}</td><td>${esc(p.txn_ref)}</td><td>${fmtDate(p.paid_at)}</td></tr>`).join('') || '<tr><td colspan="5">No payments.</td></tr>'}
       </table><p class="small" style="margin-top:10px">Note: Demo uses safe local payment recording (no real gateway).</p></div>`);
+  }
+  if(view==='receipts'){
+    const {receipts} = await api('/api/student/receipts');
+    setMain(`<div class="panel-card"><h2>Fee Receipts</h2>
+      <table><tr><th>Receipt/Txn</th><th>Invoice</th><th>Amount</th><th>Method</th><th>Paid At</th><th>Status</th></tr>
+      ${receipts.map(r=>`<tr><td>${esc(r.txn_ref||r.id)}</td><td>${esc(r.invoice_no||r.invoice_id)}</td><td>Rs ${n(r.amount)}</td><td>${esc(r.method||'-')}</td><td>${fmtDate(r.paid_at)}</td><td>${esc(r.invoice_status||'-')}</td></tr>`).join('') || '<tr><td colspan="6">No receipts yet.</td></tr>'}
+      </table></div>`);
+    return;
   }
   if(view==='grievances'){
     const {grievances} = await api('/api/student/grievances');
@@ -262,6 +285,20 @@ async function submitAssessment(){
 
 // ---------- ADMIN ----------
 async function loadAdminView(view){
+  if(view==='reports'){
+    const d = await api('/api/admin/reports/summary');
+    const s = d.summary || {};
+    setMain(`<div class="panel-card"><h2>Reports Summary</h2>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="v">${esc(s.students??0)}</div><div class="k">Students</div></div>
+        <div class="kpi"><div class="v">${esc(s.invoices??0)}</div><div class="k">Invoices</div></div>
+        <div class="kpi"><div class="v">Rs ${n(s.paid||0)}</div><div class="k">Collected</div></div>
+        <div class="kpi"><div class="v">${esc(s.openGrievances??0)}</div><div class="k">Open Grievances</div></div>
+      </div>
+      <div class="panel-card"><h3>Admissions</h3><p>Total applications: <strong>${esc(s.applications??0)}</strong></p></div>
+      <p class="small">Scope: ${esc(s.campusId ? 'Campus '+s.campusId : 'All accessible campuses')}</p></div>`);
+    return;
+  }
   if(view==='academicsOps') {
     const wins = await api('/api/admin/registration-windows');
     const adds = await api('/api/admin/add-drop');
