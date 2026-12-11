@@ -30,16 +30,27 @@ function parseCookies(req) {
   return Object.fromEntries(header.split(';').map(p => p.trim().split('=')).filter(x => x[0]).map(([k,...v]) => [k, decodeURIComponent(v.join('='))]));
 }
 function send(res, status, data, headers = {}) {
-  const body = typeof data === 'string' ? data : JSON.stringify(data);
-  res.writeHead(status, { 'Content-Type': typeof data === 'string' ? (headers['Content-Type'] || 'text/plain; charset=utf-8') : 'application/json; charset=utf-8', 'X-Content-Type-Options':'nosniff', ...headers });
+  const isBuffer = Buffer.isBuffer(data);
+  const isString = typeof data === 'string';
+  const body = isBuffer ? data : (isString ? data : JSON.stringify(data));
+  const defaultType = isString ? 'text/plain; charset=utf-8' : (isBuffer ? 'application/octet-stream' : 'application/json; charset=utf-8');
+  res.writeHead(status, {
+    'Content-Type': headers['Content-Type'] || defaultType,
+    'X-Content-Type-Options':'nosniff',
+    'X-Frame-Options':'DENY',
+    'Referrer-Policy':'no-referrer',
+    'Permissions-Policy':'geolocation=(), microphone=(), camera=()',
+    'Cross-Origin-Opener-Policy':'same-origin',
+    'Cross-Origin-Resource-Policy':'same-origin',
+    ...headers
+  });
   res.end(body);
 }
 function json(res, status, obj) { send(res, status, obj); }
 async function readBody(req) {
   return new Promise((resolve, reject) => {
-    let buf = ''; req.on('data', c => { buf += c; if (buf.length > 1e6) { reject(new Error('Body too large')); req.destroy(); } });
-    req.on('end', () => { try { resolve(buf ? JSON.parse(buf) : {}); } catch { reject(new Error('Invalid JSON')); } });
-    req.on('error', reject);
+    let buf = ''; req.on('data', c => { buf += c; if (buf.length > 1_000_000) reject(new Error('Body too large')); });
+    req.on('end', () => { try { resolve(buf ? JSON.parse(buf) : {}); } catch(e){ reject(new Error('Invalid JSON')); } });
   });
 }
 function plusDays(days){ const d=new Date(); d.setDate(d.getDate()+days); return d.toISOString(); }
@@ -72,23 +83,8 @@ function getAuth(req) {
     if (!user || user.status !== 'active') return null;
     return { ...user, sessionId: session.id, csrfToken: session.csrf_token };
   }
-  // Legacy signed-token fallback
-  if (cookies.session) {
-    const [data,sig] = String(cookies.session).split('.');
-    if (data && sig) {
-      try {
-        const expected = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('hex');
-        if (crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
-          const payload = JSON.parse(Buffer.from(data,'base64url').toString('utf8'));
-          if (payload && payload.uid) {
-            const db = getDb();
-            const user = db.prepare(`SELECT u.id,u.email,u.full_name,u.status,u.campus_id,r.name as role FROM users u JOIN roles r ON r.id=u.role_id WHERE u.id=?`).get(payload.uid);
-            if (user && user.status === 'active') return { ...user, sessionId: null, csrfToken: payload.csrf || 'legacy' };
-          }
-        }
-      } catch {}
-    }
-  }
+  // Legacy signed-token fallback disabled for security hardening (CSRF/session revocation).
+  // Use DB-backed session cookie (sid).
   return null;
 }
 function getUserScopes(userId) {
@@ -110,9 +106,9 @@ function requireAuth(req, res, roles = null, opts = {}) {
   const effectiveRoles = new Set([user.role, ...scopes.map(s=>s.role_name)]);
   if (roles && !roles.some(r => effectiveRoles.has(r))) { json(res, 403, { error: 'Forbidden: insufficient role' }); return null; }
   const method = (req.method||'GET').toUpperCase();
-  if (opts.csrf !== false && user.sessionId && ['POST','PUT','PATCH','DELETE'].includes(method)) {
+  if (opts.csrf !== false && ['POST','PUT','PATCH','DELETE'].includes(method)) {
     const header = req.headers['x-csrf-token'];
-    if (!header || header !== user.csrfToken) { json(res, 403, { error: 'Invalid CSRF token' }); return null; }
+    if (!user.csrfToken || !header || header !== user.csrfToken) { json(res, 403, { error: 'Invalid CSRF token' }); return null; }
   }
   if (opts.campusId) {
     const cid = asInt(opts.campusId, null);
@@ -122,7 +118,7 @@ function requireAuth(req, res, roles = null, opts = {}) {
   user.effectiveRoles = Array.from(effectiveRoles);
   return user;
 }
-function setSessionCookie(res, sid) {
+function setSessionCookie(sid) {
   const secure = IS_PROD ? '; Secure' : '';
   return `sid=${encodeURIComponent(sid)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7*24*3600}${secure}`;
 }
@@ -209,9 +205,16 @@ function aiAnswer(message) {
   return { answer: "I can help with admissions, ERP login, fees, exams/results, attendance, hostel, placements, library, and contacts. Ask a specific question (e.g., 'How do I check my attendance?').", confidence: 0.35, source: 'fallback' };
 }
 
+function safeStr(v, max=500){ return String(v ?? '').trim().slice(0,max); }
+
 async function handleApi(req, res, pathname) {
   const db = getDb();
   const method = req.method;
+  const ip = req.socket.remoteAddress || 'unknown';
+  const requestId = crypto.randomUUID();
+  res.setHeader('X-Request-Id', requestId);
+  const rl = rateLimit(`api:${ip}`, 240, 60*1000);
+  if (!rl.ok) return json(res, 429, { error: 'Too many requests. Try again later.', retryAfterSec: rl.retryAfterSec, requestId });
 
   if (pathname === '/api/health' && method === 'GET') {
     return json(res, 200, { ok: true, service: 'bit-unified-portal', ts: new Date().toISOString(), env: process.env.NODE_ENV || 'development' });
@@ -262,7 +265,7 @@ async function handleApi(req, res, pathname) {
 
   // PUBLIC
   if (pathname === '/api/public/notices' && method === 'GET') {
-    const q = url.parse(req.url, true).query;
+    const q = parseUrl(req).query;
     const cat = q.category;
     const rows = cat ? db.prepare('SELECT id,title,body,category,priority,published_at FROM notices WHERE category=? ORDER BY published_at DESC LIMIT 50').all(cat)
                      : db.prepare('SELECT id,title,body,category,priority,published_at FROM notices ORDER BY published_at DESC LIMIT 50').all();
@@ -275,7 +278,7 @@ async function handleApi(req, res, pathname) {
     return json(res, 200, { programs: db.prepare('SELECT p.*, d.name as department_name FROM programs p JOIN departments d ON d.id=p.department_id ORDER BY p.name').all() });
   }
   if (pathname === '/api/public/search' && method === 'GET') {
-    const q = (url.parse(req.url, true).query.q || '').trim();
+    const q = (parseUrl(req).query.q || '').trim();
     if (!q) return json(res, 200, { results: [] });
     // DSA: prefix search via trie, with SQL LIKE fallback for robustness
     let results = getSearchIndex().search(q, 10);
@@ -747,7 +750,11 @@ async function handleApi(req, res, pathname) {
     const { campus_id, term_code, start_at, end_at, status } = await readBody(req);
     if(!term_code || !start_at || !end_at) return json(res,400,{error:'term_code,start_at,end_at required'});
     if(campus_id && !userHasCampusAccess(user,campus_id)) return json(res,403,{error:'Forbidden: campus scope'});
-    const info = db.prepare('INSERT INTO registration_windows(campus_id,term_code,start_at,end_at,status,created_by) VALUES(?,?,?,?,?,?)').run(asInt(campus_id,null), String(term_code), String(start_at), String(end_at), status==='closed'?'closed':'open', user.id);
+    const cid = asInt(campus_id, null);
+    const st = status==='closed'?'closed':'open';
+    const existing = db.prepare('SELECT id FROM registration_windows WHERE term_code=? AND ((campus_id IS NULL AND ? IS NULL) OR campus_id=?) AND status=?').get(String(term_code), cid, cid, st);
+    if (existing) return json(res,409,{error:'Open registration window already exists for this campus/term'});
+    const info = db.prepare('INSERT INTO registration_windows(campus_id,term_code,start_at,end_at,status,created_by) VALUES(?,?,?,?,?,?)').run(cid, String(term_code), String(start_at), String(end_at), st, user.id);
     audit(user.id,'CREATE','registration_window',info.lastInsertRowid,term_code);
     return json(res,201,{ok:true,id:info.lastInsertRowid});
   }
@@ -792,8 +799,11 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/admin/add-drop/review' && method === 'POST') {
     const user = requireAuth(req, res, ['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ACADEMIC_ADMIN']); if (!user) return;
     const { request_id, decision } = await readBody(req);
-    const reqRow = db.prepare('SELECT * FROM add_drop_requests WHERE id=?').get(asInt(request_id));
+    const reqRow = db.prepare(`SELECT adr.*, s.campus_id as student_campus_id, co.campus_id as offering_campus_id
+      FROM add_drop_requests adr JOIN students s ON s.id=adr.student_id JOIN course_offerings co ON co.id=adr.offering_id WHERE adr.id=?`).get(asInt(request_id));
     if(!reqRow) return json(res,404,{error:'Request not found'});
+    const reqCampus = reqRow.offering_campus_id || reqRow.student_campus_id;
+    if (reqCampus && !userHasCampusAccess(user, reqCampus)) return json(res,403,{error:'Forbidden: campus scope'});
     if(reqRow.status !== 'pending') return json(res,400,{error:'Request already reviewed'});
     const dec = String(decision||'').toLowerCase();
     if(!['approved','rejected'].includes(dec)) return json(res,400,{error:'decision must be approved or rejected'});
@@ -904,8 +914,9 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/admin/fees/refunds/review' && method === 'POST') {
     const user = requireAuth(req, res, ['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ACCOUNTS_ADMIN']); if (!user) return;
     const { refund_id, decision } = await readBody(req);
-    const r = db.prepare('SELECT * FROM refunds WHERE id=?').get(asInt(refund_id));
+    const r = db.prepare('SELECT r.*, i.campus_id as invoice_campus_id FROM refunds r JOIN fee_invoices i ON i.id=r.invoice_id WHERE r.id=?').get(asInt(refund_id));
     if(!r) return json(res,404,{error:'Refund not found'});
+    if(r.invoice_campus_id && !userHasCampusAccess(user, r.invoice_campus_id)) return json(res,403,{error:'Forbidden: campus scope'});
     const dec = String(decision||'').toLowerCase();
     if(!['approved','rejected','paid'].includes(dec)) return json(res,400,{error:'Invalid decision'});
     db.prepare('UPDATE refunds SET status=?, approved_by=? WHERE id=?').run(dec, user.id, r.id);
@@ -938,6 +949,8 @@ async function handleApi(req, res, pathname) {
     if(inv.campus_id && !userHasCampusAccess(user, inv.campus_id)) return json(res,403,{error:'Forbidden: campus scope'});
     const amt = Number(amount);
     if(!(amt>0)) return json(res,400,{error:'amount must be > 0'});
+    const alreadyPaid = Number(inv.amount_paid || 0);
+    if (alreadyPaid + amt > Number(inv.amount_due) + 0.01) return json(res,400,{error:'Payment exceeds amount due'});
     const ref = String(txn_ref || `TXN-${Date.now()}-${Math.random().toString(36).slice(2,8)}`);
     const existing = db.prepare('SELECT id FROM payments WHERE txn_ref=?').get(ref);
     if(existing) return json(res,409,{error:'Duplicate txn_ref (idempotent)'});
@@ -960,7 +973,7 @@ async function handleApi(req, res, pathname) {
   // B4: ADMISSIONS
   if (pathname === '/api/public/admissions/apply' && method === 'POST') {
     const { campus_id, program_id, applicant_name, email, phone } = await readBody(req);
-    if(!applicant_name || !isEmail(email)) return json(res,400,{error:'valid applicant_name and email required'});
+    if(!applicant_name || String(applicant_name).trim().length < 2 || !isEmail(email)) return json(res,400,{error:'valid applicant_name and email required'});
     const info = db.prepare('INSERT INTO admission_applications(campus_id,program_id,applicant_name,email,phone,status) VALUES(?,?,?,?,?,?)')
       .run(asInt(campus_id,null), asInt(program_id,null), String(applicant_name).slice(0,120), String(email).toLowerCase(), phone||null, 'submitted');
     return json(res,201,{ok:true,application_id:info.lastInsertRowid,status:'submitted'});
@@ -980,6 +993,8 @@ async function handleApi(req, res, pathname) {
     const { application_id, status, score } = await readBody(req);
     const app = db.prepare('SELECT * FROM admission_applications WHERE id=?').get(asInt(application_id));
     if(!app) return json(res,404,{error:'Application not found'});
+    if(app.campus_id && !userHasCampusAccess(user, app.campus_id)) return json(res,403,{error:'Forbidden: campus scope'});
+    if(app.campus_id && !userHasCampusAccess(user, app.campus_id)) return json(res,403,{error:'Forbidden: campus scope'});
     const st = String(status||'').toLowerCase();
     if(!['under_review','accepted','rejected','converted'].includes(st)) return json(res,400,{error:'Invalid status'});
     db.prepare('UPDATE admission_applications SET status=?, score=? WHERE id=?').run(st, score==null?app.score:Number(score), app.id);
@@ -1006,7 +1021,7 @@ async function handleApi(req, res, pathname) {
       .run(userId, String(roll_no||`ADM/${app.id}`), prog.id, new Date().getFullYear(), 1, app.phone||null, 'day-scholar', app.campus_id || prog.campus_id || null).lastInsertRowid;
     db.prepare("UPDATE admission_applications SET status='converted' WHERE id=?").run(app.id);
     audit(user.id,'CONVERT','admission_application',app.id,`student=${stuId}`);
-    return json(res,201,{ok:true,user_id:userId,student_id:stuId,temp_password:password?undefined:tempPass});
+    return json(res,201,{ok:true,user_id:userId,student_id:stuId,invite:'created',must_reset_password:true});
   }
 
   // B4: EXAMS
@@ -1056,8 +1071,9 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/admin/exams/forms/review' && method === 'POST') {
     const user = requireAuth(req, res, ['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','EXAM_ADMIN']); if (!user) return;
     const { form_id, status } = await readBody(req);
-    const row = db.prepare('SELECT * FROM exam_forms WHERE id=?').get(asInt(form_id));
+    const row = db.prepare(`SELECT ef.*, es.campus_id as session_campus_id FROM exam_forms ef JOIN exam_sessions es ON es.id=ef.exam_session_id WHERE ef.id=?`).get(asInt(form_id));
     if(!row) return json(res,404,{error:'Form not found'});
+    if(row.session_campus_id && !userHasCampusAccess(user, row.session_campus_id)) return json(res,403,{error:'Forbidden: campus scope'});
     const st = String(status||'').toLowerCase();
     if(!['approved','rejected','submitted'].includes(st)) return json(res,400,{error:'Invalid status'});
     db.prepare('UPDATE exam_forms SET status=? WHERE id=?').run(st,row.id);
@@ -1232,8 +1248,12 @@ async function handleApi(req, res, pathname) {
   return json(res, 404, { error: 'Not found' });
 }
 
+if (IS_PROD && (!process.env.SESSION_SECRET || SESSION_SECRET === 'dev-secret-change-me')) {
+  console.error('[FATAL] SESSION_SECRET must be set in production.');
+  process.exit(1);
+}
 const server = http.createServer(async (req, res) => {
-  const parsed = url.parse(req.url, true);
+  const parsed = parseUrl(req);
   const pathname = parsed.pathname;
   try {
     if (pathname.startsWith('/api/')) {
@@ -1243,16 +1263,28 @@ const server = http.createServer(async (req, res) => {
     if (served === null) return json(res, 404, { error: 'Not found' });
   } catch (err) {
     console.error(err);
-    return json(res, 500, { error: 'Internal server error', detail: String(err.message || err) });
+    const msg = process.env.NODE_ENV === 'production' ? 'Internal server error' : String(err.message || err);
+    return json(res, 500, { error: 'Internal server error', detail: msg });
   }
 });
 
 server.listen(PORT, () => {
   console.log(`BIT Unified Portal running at http://localhost:${PORT}`);
-  const seedDemo = String(process.env.SEED_DEMO ?? 'true').toLowerCase() !== 'false';
+  const seedDemo = String(process.env.SEED_DEMO ?? (process.env.NODE_ENV === 'production' ? 'false' : 'true')).toLowerCase() !== 'false';
   if (seedDemo && process.env.NODE_ENV !== 'production') {
     console.log('Demo logins (dev only): admin@bitmesra.ac.in / Admin@123 | skumar@bitmesra.ac.in / Faculty@123 | btech10001.24@bitmesra.ac.in / Student@123');
   } else {
     console.log('Demo seed/logins disabled (SEED_DEMO=false or production).');
   }
 });
+
+function shutdown(signal){
+  console.log(`[INFO] ${signal} received, shutting down...`);
+  server.close(() => {
+    try { getDb().close(); } catch {}
+    process.exit(0);
+  });
+  setTimeout(()=>process.exit(1), 10000).unref();
+}
+process.on('SIGTERM', ()=>shutdown('SIGTERM'));
+process.on('SIGINT', ()=>shutdown('SIGINT'));

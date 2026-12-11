@@ -231,6 +231,20 @@ function migrateDb(db) {
       UNIQUE(exam_session_id, student_id)
     );
   `);
+  for (const sql of [
+    "CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)",
+    "CREATE INDEX IF NOT EXISTS idx_users_campus ON users(campus_id)",
+    "CREATE INDEX IF NOT EXISTS idx_students_user ON students(user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_students_campus ON students(campus_id)",
+    "CREATE INDEX IF NOT EXISTS idx_enrollments_student ON enrollments(student_id)",
+    "CREATE INDEX IF NOT EXISTS idx_enrollments_offering ON enrollments(offering_id)",
+    "CREATE INDEX IF NOT EXISTS idx_offerings_term ON course_offerings(term)",
+    "CREATE INDEX IF NOT EXISTS idx_invoices_student ON fee_invoices(student_id)",
+    "CREATE INDEX IF NOT EXISTS idx_payments_invoice ON payments(invoice_id)",
+    "CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_service_requests_user ON service_requests(user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_admission_apps_campus ON admission_applications(campus_id)",
+  ]) { try { db.exec(sql); } catch {} }
 
   // Additive campus/scope columns (safe migration)
   addColumnIfMissing(db,'users','campus_id','INTEGER REFERENCES campuses(id)');
@@ -305,7 +319,7 @@ function verifyPassword(password, stored) {
 function seedIfEmpty(db) {
   const row = db.prepare('SELECT COUNT(*) as c FROM users').get();
   if (row.c > 0) return;
-  const seedDemo = String(process.env.SEED_DEMO ?? 'true').toLowerCase() !== 'false';
+  const seedDemo = String(process.env.SEED_DEMO ?? (process.env.NODE_ENV === 'production' ? 'false' : 'true')).toLowerCase() !== 'false';
   if (!seedDemo) {
     console.log('[INFO] SEED_DEMO=false: skipping demo seed. Create users via import/admin APIs.');
     return;

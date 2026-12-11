@@ -12,10 +12,11 @@ async function req(path, opts={}, cookie='', csrf=''){
   const raw = res.headers.get('set-cookie');
   let cookieOut = cookie;
   if (raw) {
-    // handle joined cookies - take session=... if present, else first
+    // prefer DB session cookie (sid), then legacy session
     const parts = raw.split(/,(?=[^;]+=[^;]+)/g).map(x=>x.split(';')[0].trim()).filter(Boolean);
+    const sid = parts.find(p=>p.startsWith('sid='));
     const session = parts.find(p=>p.startsWith('session='));
-    cookieOut = session || parts[0] || cookie;
+    cookieOut = sid || session || parts[0] || cookie;
   }
   return {res, data, cookie: cookieOut, csrf};
 }
@@ -148,6 +149,8 @@ async function main(){
   ok('record payment', r.res.status===201 && r.data.status==='partial');
   r = await req('/api/admin/fees/payments',{method:'POST',body:JSON.stringify({invoice_id:invId,amount:2000,method:'upi',txn_ref:'TXN-B3-1'})},ac,acs);
   ok('duplicate payment blocked', r.res.status===409);
+  r = await req('/api/admin/fees/payments',{method:'POST',body:JSON.stringify({invoice_id:invId,amount:4000,method:'upi',txn_ref:'TXN-B3-OVER'})},ac,acs);
+  ok('overpayment blocked', r.res.status===400);
   r = await req('/api/admin/fees/invoices',{},ac,acs); ok('list invoices', r.res.status===200 && r.data.invoices.length>=1);
   r = await req('/api/student/requests',{method:'POST',body:JSON.stringify({type:'bonafide',title:'Need bonafide certificate',description:'For bank'})},sc,scs);
   ok('student service request', r.res.status===201);
@@ -202,6 +205,11 @@ async function main(){
   r = await req('/api/health'); ok('health endpoint', r.res.status===200 && r.data.ok===true);
   r = await req('/api/ready'); ok('ready endpoint', r.res.status===200 && r.data.db===true);
   r = await req('/api/admin/audit',{},ac,acs); ok('admin audit list', r.res.status===200 && Array.isArray(r.data.audit));
+  // security negatives
+  r = await req('/api/student/grievances',{method:'POST',body:JSON.stringify({subject:'No CSRF',description:'x',category:'erp'})},sc,'');
+  ok('missing CSRF blocked', r.res.status===403);
+  r = await req('/api/admin/registration-windows',{method:'POST',body:JSON.stringify({campus_id:1,term_code:'MO-2026',start_at:'2026-08-01',end_at:'2026-08-15',status:'open'})},ac,acs);
+  ok('duplicate window blocked', r.res.status===409);
 
   console.log(`\nRESULT: ${pass} passed, ${fail} failed`);
   process.exit(fail?1:0);
