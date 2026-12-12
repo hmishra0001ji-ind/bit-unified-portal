@@ -50,21 +50,35 @@ function defaultView(){ return 'dashboard'; }
 function setActive(view){ document.querySelectorAll('.side-link').forEach(a=>a.classList.toggle('active', a.dataset.view===view)); }
 
 async function login(){
+  clearMsg('loginMsg');
   const email = document.getElementById('loginEmail').value.trim();
   const password = document.getElementById('loginPassword').value;
   try{
+    // ensure any previous session is cleared before new login
+    try{ await api('/api/auth/logout',{method:'POST',body:'{}'});}catch(e){}
     const data = await api('/api/auth/login', {method:'POST', body: JSON.stringify({email,password})});
-    currentUser = data.user; csrfToken = data.csrfToken || null; renderApp(); loadView('dashboard');
+    // fully reset previous state to avoid stale profile/data
+    currentUser = null; csrfToken = null;
+    try{ localStorage.clear(); sessionStorage.clear(); }catch(e){}
+    currentUser = data.user; csrfToken = data.csrfToken || null;
+    location.hash = '#dashboard';
+    renderApp();
+    await loadView('dashboard');
+    const pw = document.getElementById('loginPassword'); if(pw) pw.value='';
   }catch(e){ showMsg('loginMsg', e.message, 'err'); }
 }
 async function logout(){
   try{ await api('/api/auth/logout',{method:'POST',body:'{}'});}catch(e){}
-  currentUser=null; csrfToken=null; showLogin();
+  currentUser=null; csrfToken=null;
+  try{ localStorage.clear(); sessionStorage.clear(); }catch(e){}
+  location.hash = '';
+  location.href = '/portal';
 }
 
 async function loadView(view){
   setActive(view);
   try{
+    if(!currentUser){ showLogin(); return; }
     const role = currentUser.role;
     const isAdmin = ['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ADMISSION_ADMIN','EXAM_ADMIN','ACCOUNTS_ADMIN'].includes(role);
     const studentViews = new Set(['dashboard','profile','enrollments','registration','attendance','results','fees','receipts','requests','exams','notices','documents','password','assistant']);
