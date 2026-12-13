@@ -337,7 +337,6 @@ async function handleApi(req, res, pathname) {
     // clear any existing session to prevent stale profile/session mixing
     const oldCookies = parseCookies(req);
     if (oldCookies.sid) { try { revokeSession(oldCookies.sid); } catch {} }
-    if (oldCookies.session) { sessions.delete(oldCookies.session); }
     const ip = req.socket.remoteAddress || 'unknown';
     const rl = rateLimit(`login:${ip}`, 20, 15*60*1000);
     if (!rl.ok) return json(res, 429, { error: 'Too many login attempts. Try again later.', retryAfterSec: rl.retryAfterSec });
@@ -415,7 +414,6 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/auth/logout' && method === 'POST') {
     const user = getAuth(req);
     const cookies = parseCookies(req);
-    if (cookies.session) sessions.delete(cookies.session);
     if (user) { revokeSession(user.sessionId); audit(user.id, 'LOGOUT', 'user', user.id, 'Logout'); }
     return send(res, 200, JSON.stringify({ ok: true }), { 'Set-Cookie': clearSessionCookie() });
   }
