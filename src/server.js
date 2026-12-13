@@ -104,6 +104,13 @@ function userHasCampusAccess(user, campusId) {
   const scopes = getUserScopes(user.id);
   return scopes.some(s => !s.campus_id || Number(s.campus_id) === Number(campusId));
 }
+function getCampusFilter(req, user){
+  const q = parseUrl(req).query || {};
+  const requested = asInt(q.campus_id, null);
+  if (!user) return requested;
+  if (user.role === 'SUPER_ADMIN') return requested;
+  return user.campus_id ? Number(user.campus_id) : requested;
+}
 function requireAuth(req, res, roles = null, opts = {}) {
   const user = getAuth(req);
   if (!user) { json(res, 401, { error: 'Authentication required' }); return null; }
@@ -1556,9 +1563,9 @@ async function handleApi(req, res, pathname) {
     const user = requireAuth(req,res,['STUDENT']); if(!user) return;
     const stu = db.prepare('SELECT * FROM students WHERE user_id=?').get(user.id);
     if(!stu) return json(res,404,{error:'Student profile not found'});
-    const rows = db.prepare(`SELECT p.*, i.invoice_no, i.total_amount as invoice_total, i.status as invoice_status
+    const rows = db.prepare(`SELECT p.*, i.term, i.amount_due as invoice_total, i.status as invoice_status
       FROM payments p JOIN fee_invoices i ON i.id=p.invoice_id WHERE i.student_id=? ORDER BY p.paid_at DESC`).all(stu.id);
-    return json(res,200,{receipts: rows});
+    return json(res,200,{receipts: rows.map(r=>({ ...r, invoice_no: r.invoice_no || ('INV-'+r.invoice_id) }))});
   }
   if (pathname === '/api/admin/reports/summary' && method === 'GET') {
     const user = requireAuth(req,res,['ADMIN','SUPER_ADMIN','CAMPUS_ADMIN','ACCOUNTS_ADMIN','EXAM_ADMIN','ADMISSION_ADMIN','ACADEMIC_ADMIN']); if(!user) return;
@@ -1569,7 +1576,7 @@ async function handleApi(req, res, pathname) {
     const students = db.prepare(`SELECT COUNT(*) c FROM students ${w}`).get(...p).c;
     const invoices = db.prepare(`SELECT COUNT(*) c FROM fee_invoices ${w}`).get(...p).c;
     const paid = db.prepare(`SELECT COALESCE(SUM(p.amount),0) s FROM payments p JOIN fee_invoices i ON i.id=p.invoice_id ${campusId?'WHERE i.campus_id=?':''}`).get(...p).s;
-    const openGrievances = db.prepare(`SELECT COUNT(*) c FROM grievances ${campusId?'WHERE campus_id=? AND status!="closed"':'WHERE status!="closed"'}`).get(...p).c;
+    const openGrievances = db.prepare(`SELECT COUNT(*) c FROM grievances ${campusId?"WHERE campus_id=? AND status!='closed'":"WHERE status!='closed'"}`).get(...p).c;
     const applications = db.prepare(`SELECT COUNT(*) c FROM admission_applications ${w}`).get(...p).c;
     return json(res,200,{summary:{students,invoices,paid,openGrievances,applications,campusId:campusId||null}});
   }

@@ -366,6 +366,8 @@ function migrateDb(db) {
   addColumnIfMissing(db,'courses','campus_id','INTEGER REFERENCES campuses(id)');
   addColumnIfMissing(db,'course_offerings','campus_id','INTEGER REFERENCES campuses(id)');
   addColumnIfMissing(db,'students','campus_id','INTEGER REFERENCES campuses(id)');
+  addColumnIfMissing(db,'students','department_id','INTEGER REFERENCES departments(id)');
+  addColumnIfMissing(db,'students','address','TEXT');
   addColumnIfMissing(db,'faculty','campus_id','INTEGER REFERENCES campuses(id)');
   addColumnIfMissing(db,'notices','campus_id','INTEGER REFERENCES campuses(id)');
   addColumnIfMissing(db,'fee_invoices','campus_id','INTEGER REFERENCES campuses(id)');
