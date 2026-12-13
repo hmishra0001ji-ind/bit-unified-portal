@@ -11,6 +11,7 @@ async function api(path, opts={}){
   return data;
 }
 function showMsg(id, text, type='info'){ const el=document.getElementById(id); if(el) el.innerHTML = `<div class="msg ${type}">${esc(text)}</div>`; }
+function clearMsg(id){ const el=document.getElementById(id); if(el) el.innerHTML=''; }
 function setMain(html){ document.getElementById('mainContent').innerHTML = html; }
 function fmtDate(s){ if(!s) return '-'; try { return new Date(String(s).endsWith('Z')?s:s+'Z').toLocaleString(); } catch { return s; } }
 
