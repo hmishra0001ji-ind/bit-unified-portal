@@ -258,7 +258,7 @@ async function handleApi(req, res, pathname) {
   // Central deny-by-default gate for API
   const isPublicApi = (
     pathname === '/api/health' || pathname === '/api/ready' || pathname === '/api/live' ||
-    pathname === '/api/metrics' || pathname === '/api/auth/login' || pathname === '/api/ai/chat' ||
+    pathname === '/api/metrics' || pathname === '/api/auth/login' || pathname === '/api/auth/logout' || pathname === '/api/auth/me' || pathname === '/api/ai/chat' ||
     pathname.startsWith('/api/public/') || pathname === '/api/placements/drives' ||
     pathname === '/api/auth/password-reset/request' || pathname === '/api/auth/password-reset/confirm'
   );
